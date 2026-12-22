@@ -65,6 +65,10 @@ Creating Phantoms is the responsibility of the host's C++ API.
 
 If a Phantom name that doesn't exist is passed to `CreateActorFromPhantom`, the VM raises a `Phantom not found` runtime error.
 
+If the second argument is the name of an Actor that is already registered, the VM throws `std::invalid_argument` and keeps the existing Actor.
+
+The VM copies the Actor name, so the caller may destroy its string after the Actor is created.
+
 ## Related topics
 
 - [Actor](./reference-actor.md)

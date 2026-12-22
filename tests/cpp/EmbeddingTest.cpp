@@ -875,6 +875,93 @@ actor InitOnly { action init() { print("init only\n"); } }
 		mana::SetTraceHandler(nullptr);
 	}
 
+	//! 実行時に作ったアクターは、すべてのアクションと自分の名前を持ちます
+	void TestRuntimeActorCreation()
+	{
+		BeginCase("RuntimeActorCreation");
+		const auto result = CompileSource({ { "main.mn", R"(
+phantom Enemy {
+ int mCount;
+ action first() { mCount = mCount + 1; print("first %d\n", mCount); }
+ action second() { mCount = mCount + 10; print("second %d\n", mCount); }
+ action third() { mCount = mCount + 100; print("third %d\n", mCount); }
+}
+actor Guide {
+ action hello() { print("hello\n"); }
+}
+)" } }, "main.mn");
+		Check(result.mSucceeded, "source should compile");
+		if (!result.mSucceeded) return;
+
+		const auto image = std::make_shared<std::vector<uint8_t>>(result.mProgramImage);
+		const std::shared_ptr<const void> program(image, image->data());
+		auto vm = std::make_shared<mana::VM>();
+		vm->LoadProgram(program);
+
+		gTrace.clear();
+		mana::SetTraceHandler(&OnTrace);
+
+		// 名前は短い文字列の最適化が効かない長さにして、登録のたびに破棄します
+		const auto makeName = [](const int index) { return "EnemyWithALongNameCreatedAtRunTime" + std::to_string(index); };
+		constexpr int Count = 100;
+		for (int i = 0; i < Count; ++i)
+		{
+			const std::string name = makeName(i);
+			(void)vm->CreateActorFromPhantom("Enemy", name.c_str());
+		}
+		{
+			const std::string name = makeName(Count);
+			(void)vm->CreateActor("Guide", name.c_str());
+		}
+		{
+			const std::string name = makeName(Count + 1);
+			(void)vm->CloneActor(vm->FindActor("Guide"), name.c_str());
+		}
+
+		for (int i = 0; i < Count + 2; ++i)
+		{
+			const std::string name = makeName(i);
+			const auto actor = vm->FindActor(name.c_str());
+			Check(actor != nullptr, "actor is found by an equal name");
+			if (actor)
+				CheckEqual(std::string(actor->GetName()), name, "actor keeps its own name");
+		}
+
+		const auto request = [&vm, &makeName](const int index, const char* action)
+		{
+			Check(vm->Request(1, makeName(index).c_str(), action, nullptr), "action is registered");
+			while (vm->Run(0.0))
+				;
+		};
+		request(0, "first");
+		request(0, "second");
+		request(0, "third");
+		request(1, "third");
+		request(Count, "hello");
+		request(Count + 1, "hello");
+		mana::SetTraceHandler(nullptr);
+		CheckEqual(JoinTrace(mana::TraceLevel::Info),
+			"first 1\nsecond 11\nthird 111\nthird 100\nhello\nhello\n",
+			"every action runs, and actors do not share variables");
+
+		// 登録済みの名前は拒否し、元のアクターを残します
+		const auto original = vm->FindActor(makeName(0).c_str());
+		bool rejected = false;
+		try { (void)vm->CreateActorFromPhantom("Enemy", makeName(0).c_str()); } catch (const std::invalid_argument&) { rejected = true; }
+		Check(rejected, "a duplicate name is rejected");
+		Check(vm->FindActor(makeName(0).c_str()) == original, "the existing actor is kept");
+
+		rejected = false;
+		try { (void)vm->CreateActorFromPhantom(makeName(0).c_str(), "Unused"); } catch (const std::runtime_error&) { rejected = true; }
+		Check(rejected, "an unknown phantom is rejected");
+		Check(vm->FindActor("Unused") == nullptr, "a failed creation registers nothing");
+
+		// 読み込み直すと実行時のアクターは消え、同じ名前を再び使えます
+		vm->LoadProgram(program);
+		Check(vm->FindActor(makeName(0).c_str()) == nullptr, "loading a program discards runtime actors");
+		Check(vm->CreateActorFromPhantom("Enemy", makeName(0).c_str()) != nullptr, "the name can be used again");
+	}
+
 	void TestReturnEpilogues()
 	{
 		BeginCase("ReturnEpilogues");
@@ -991,6 +1078,7 @@ int main()
 	TestDelaySeconds();
 	TestCallExclusiveDelay();
 	TestIndependentActorStartup();
+	TestRuntimeActorCreation();
 	TestReturnEpilogues();
 	TestReturnBranchTargets();
 
