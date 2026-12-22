@@ -469,6 +469,9 @@ namespace mana
 
 	inline std::shared_ptr<Actor> VM::CloneActor(const std::shared_ptr<Actor>& actor, const char* newName)
 	{
+		if (actor == nullptr)
+			throw std::invalid_argument("Source actor is null");
+
 		if (actor->mVM.lock() != shared_from_this())
 			throw std::runtime_error("It is not possible to duplicate actors of different VMs");
 
@@ -482,7 +485,11 @@ namespace mana
 
 	inline std::shared_ptr<Actor> VM::CreateActor(const char* name, const char* newName)
 	{
-		return CloneActor(FindActor(name), newName);
+		const std::shared_ptr<Actor> source = FindActor(name);
+		if (source == nullptr)
+			throw std::runtime_error("Actor not found");
+
+		return CloneActor(source, newName);
 	}
 
 	inline std::shared_ptr<Actor> VM::CreateActorFromPhantom(const char* name, const char* newName)
