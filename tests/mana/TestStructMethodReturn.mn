@@ -1,0 +1,101 @@
+/*
+ *  mana (script)
+ */
+
+struct Pair
+{
+    int x;
+    int y;
+}
+
+struct Counter
+{
+    int value;
+    Pair pair;
+
+    // 呼び出し時のフレーム拡張で this が無効にならない事も確かめます
+    void add(int amount)
+    {
+        int work[256];
+        work[255] = this.value + amount;
+        this.value = work[255];
+    }
+
+    void addTwice(int amount)
+    {
+        this.add(amount);
+        this.add(amount);
+        this.pair.x = amount;
+    }
+
+    void addUnlessZero(int amount)
+    {
+        if (amount == 0)
+            return;
+        this.add(amount);
+    }
+
+    int get()
+    {
+        return this.value;
+    }
+
+    Pair getPair()
+    {
+        return this.pair;
+    }
+
+    int countDown(int count)
+    {
+        if (count <= 0)
+            return this.value;
+        this.value = this.value + 1;
+        return this.countDown(count - 1);
+    }
+}
+
+Counter gCounter;
+
+int useInFunction(int start)
+{
+    Counter counter;
+    counter.value = start;
+    counter.add(1);
+    return counter.get();
+}
+
+actor TestStructMethodReturn
+{
+    Counter mCounter;
+
+    action main()
+    {
+        Counter counter;
+        counter.value = 1;
+        counter.add(41);
+        print("local: %d\n", counter.value);
+
+        counter.addTwice(3);
+        print("nested: %d\n", counter.get());
+
+        counter.addUnlessZero(0);
+        counter.addUnlessZero(2);
+        print("early return: %d\n", counter.get());
+
+        Pair pair;
+        pair = counter.getPair();
+        print("struct result: %d\n", pair.x);
+
+        print("recursive: %d\n", counter.countDown(50));
+
+        mCounter.value = 10;
+        mCounter.add(5);
+        print("actor variable: %d\n", mCounter.value);
+
+        gCounter.value = 20;
+        gCounter.add(5);
+        print("global variable: %d\n", gCounter.value);
+
+        print("in function: %d\n", useInFunction(30));
+    }
+}

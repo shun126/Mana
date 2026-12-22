@@ -839,7 +839,8 @@ DO_RECURSIVE:
 					}
 				}
 
-				mSymbolFactory->OpenFunction(node, isMemberFunction);
+				// メンバー関数も呼び出し元へ戻る必要があるので、アクションとしては扱いません
+				mSymbolFactory->OpenFunction(node, false);
 
 				mGlobalSemanticAnalyzer->Resolve(node->GetRightNode());
 				node->GetSymbol()->SetParameterList(mSymbolFactory->GetLastSymbolEntryInBlock());
@@ -847,7 +848,7 @@ DO_RECURSIVE:
 				mSymbolFactory->OpenFunction2(node->GetSymbol());
 
 				GenerateCode(node->GetBodyNode(), enableLoad);
-				mSymbolFactory->CloseFunction(node, isMemberFunction);
+				mSymbolFactory->CloseFunction(node, false);
 			}
 			mSymbolFactory->CloseBlock();
 

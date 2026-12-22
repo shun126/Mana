@@ -963,6 +963,39 @@ actor Event {
 			Check(op == mana::IntermediateLanguage::LoadReturnAddress || op == mana::IntermediateLanguage::Free, "return must enter the epilogue");
 		}
 	}
+
+	//! 生存中のフレームは、呼び出しが深くなってもアドレスが変わりません
+	void TestFrameAddressIsStable()
+	{
+		BeginCase("frame address is stable");
+
+		mana::FrameBuffer frames;
+		frames.Allocate(16);
+		int32_t* const first = frames.GetAddressFromBottom<int32_t>(16);
+		*first = 1234;
+
+		const mana::address_t boundary = frames.GetSize();
+		for (int depth = 0; depth < 100; ++depth)
+			frames.Allocate(200);
+		frames.Allocate(100000);
+		Check(*frames.GetAddressFromBottom<uint8_t>(100000) == 0, "a large frame is contiguous and cleared");
+		Check(*first == 1234, "growing keeps the caller's frame");
+
+		frames.Release(100000);
+		frames.SetSize(boundary);
+		Check(frames.GetSize() == boundary, "frames are discarded to the boundary");
+		Check(frames.GetAddressFromBottom<int32_t>(16) == first, "the caller's frame becomes current again");
+
+		frames.Allocate(200);
+		int32_t* const reused = frames.GetAddressFromBottom<int32_t>(4);
+		Check(*reused == 0, "a reused frame is cleared");
+		*reused = 1;
+		frames.Release(200);
+		Check(*first == 1234, "reusing a segment keeps the caller's frame");
+
+		frames.Clear();
+		Check(frames.GetSize() == 0, "clear discards every frame");
+	}
 }
 
 int main()
@@ -993,6 +1026,7 @@ int main()
 	TestIndependentActorStartup();
 	TestReturnEpilogues();
 	TestReturnBranchTargets();
+	TestFrameAddressIsStable();
 
 	if (gFailures == 0)
 	{

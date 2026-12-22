@@ -156,6 +156,18 @@ success('TestStructMethod01.mn')
 success('TestStructNativeMethod.mn')
 fail('TestStructMethodNonStruct.mn', 'member call on non-struct type')
 success('TestStructMethodRequest.mn')
+success('TestStructMethodInterrupt.mn',
+	'interrupt: 208\n'
+	'resumed: 107\n')
+success('TestStructMethodReturn.mn',
+	'local: 42\n'
+	'nested: 48\n'
+	'early return: 50\n'
+	'struct result: 3\n'
+	'recursive: 100\n'
+	'actor variable: 15\n'
+	'global variable: 25\n'
+	'in function: 31\n')
 fail('TestStructMethodUnknown.mn', "unresolved method 'Unknown' for type 'S'")
 success('TestStructNamespace.mn')
 fail('TestNativeFunctionBody.mn', 'syntax error')

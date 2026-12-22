@@ -1,0 +1,46 @@
+/*
+ *  mana (script)
+ */
+
+struct Counter
+{
+    int value;
+
+    // 中断中に割り込み側のフレームが積まれても this が有効な事を確かめます
+    void addAfterYield(int amount)
+    {
+        int work[64];
+        work[63] = amount;
+        yield();
+        yield();
+        this.value = this.value + work[63];
+    }
+}
+
+actor TestStructMethodInterrupted
+{
+    action main()
+    {
+        Counter counter;
+        counter.value = 100;
+        counter.addAfterYield(7);
+        print("resumed: %d\n", counter.value);
+    }
+
+    action interrupt()
+    {
+        Counter counter;
+        counter.value = 200;
+        counter.addAfterYield(8);
+        print("interrupt: %d\n", counter.value);
+    }
+}
+
+actor TestStructMethodInterrupter
+{
+    action main()
+    {
+        yield();
+        request(5, TestStructMethodInterrupted->interrupt());
+    }
+}
