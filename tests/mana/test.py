@@ -169,6 +169,17 @@ success('TestUsingScopeOrder.mn')
 success('TestUsingSymbol.mn')
 success('TestVariable01.mn')
 success('TestVariable02.mn')
+success('TestVariableInitializer.mn',
+	'global: 11 10 20 3.500000\n'
+	'copy: 1 7 2\n'
+	'vector: 1.500000 0.000000 3.500000\n'
+	'nested: 2 2.500000\n'
+	'function: 104\n'
+	'basic: 2 3.000000 1 text\n'
+	'actor: self\n')
+fail('TestVariableInitializerMember.mn', 'can initialize variable in local space only')
+fail('TestVariableInitializerMismatch.mn', 'incompatible type of operand')
+fail('TestVariableInitializerUnknown.mn', "incomplete type name 'UnknownType'")
 success('TestAddressArithmetic.mn',
 	'field 11 22 33\n'
 	'array 100 200 400\n'

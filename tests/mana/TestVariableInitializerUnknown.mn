@@ -1,0 +1,11 @@
+/*
+ *  mana (script)
+ */
+
+actor TestVariableInitializerUnknown
+{
+    action main()
+    {
+        UnknownType value = 1;
+    }
+}

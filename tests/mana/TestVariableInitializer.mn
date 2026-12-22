@@ -1,0 +1,80 @@
+/*
+ *  mana (script)
+ */
+
+struct Pair
+{
+    int x;
+    int y;
+}
+
+struct Nested
+{
+    Pair pair;
+    float value;
+}
+
+Pair makePair(int x)
+{
+    Pair pair;
+    pair.x = x;
+    pair.y = x + 1;
+    return pair;
+}
+
+vec3 makeVector()
+{
+    vec3 vector;
+    vector.x = 1.5;
+    vector.z = 3.5;
+    return vector;
+}
+
+Pair gPair = makePair(10);
+Pair gPairCopy = gPair;
+vec3 gVector = makeVector();
+static allocate 64
+{
+    Pair sPair = makePair(20);
+}
+
+int sumInFunction(Pair source)
+{
+    Pair copy = source;
+    copy.x = copy.x + 100;
+    return copy.x + copy.y + source.x;
+}
+
+actor TestVariableInitializer
+{
+    action main()
+    {
+        print("global: %d %d %d %f\n", gPair.y, gPairCopy.x, sPair.x, gVector.z);
+
+        Pair pair = makePair(1);
+        Pair copy = pair;
+        copy.x = 7;
+        print("copy: %d %d %d\n", pair.x, copy.x, copy.y);
+
+        vec3 vector = makeVector();
+        print("vector: %f %f %f\n", vector.x, vector.y, vector.z);
+
+        Nested nested;
+        nested.pair = pair;
+        nested.value = 2.5;
+        Nested nestedCopy = nested;
+        Pair member = nestedCopy.pair;
+        print("nested: %d %f\n", member.y, nestedCopy.value);
+
+        print("function: %d\n", sumInFunction(pair));
+
+        int count = 2.7;
+        float ratio = 3;
+        bool flag = true;
+        string text = "text";
+        Actor target = self;
+        print("basic: %d %f %d %s\n", count, ratio, flag, text);
+        if (target == self)
+            print("actor: self\n");
+    }
+}
