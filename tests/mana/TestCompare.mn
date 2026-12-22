@@ -1,0 +1,56 @@
+/*
+ *  mana (script)
+ */
+
+// 比較結果は、オペランドの大きさに関わらず 0 か 1 になります
+void compareInt(int left, int right)
+{
+    print("%d %d: ", left, right);
+    print("%d%d%d", left < right, left <= right, left > right);
+    print("%d%d%d\n", left >= right, left == right, left != right);
+}
+
+void compareFloat(float left, float right)
+{
+    print("%d%d%d", left < right, left <= right, left > right);
+    print("%d%d%d\n", left >= right, left == right, left != right);
+}
+
+actor TestCompare
+{
+    action main()
+    {
+        compareInt(255, 300);
+        compareInt(300, 255);
+        compareInt(256, 256);
+        compareInt(300, 300);
+        compareInt(65536, 65536);
+        compareInt(65536, 1);
+        compareInt(-1, -1);
+        compareInt(-300, 300);
+        compareInt(300, -300);
+        compareInt(0, 0);
+        compareFloat(300.0, 300.0);
+        compareFloat(1.5, 300.25);
+        compareFloat(300.25, 1.5);
+        compareFloat(-2.5, -2.5);
+
+        int value = 300;
+        if (value < 300)
+            print("if: wrong\n");
+        else
+            print("if: ok\n");
+
+        print("logical: %d%d%d\n", value < 300 || value > 300, value == 300 && value <= 300, !(value == 300));
+
+        int count = 0;
+        int i;
+        for (i = 0; i < 300; i++)
+            count = count + 1;
+        print("for: %d\n", count);
+
+        while (count < 1000)
+            count = count + 1;
+        print("while: %d\n", count);
+    }
+}
