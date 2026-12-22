@@ -1369,6 +1369,12 @@ DO_RECURSIVE:
 			PostResolverResolve(node->GetBodyNode());
 			break;
 
+		case SyntaxNode::Id::ExpressionStatement:
+			PostResolverResolve(node->GetLeftNode());
+			MANA_ASSERT(node->GetRightNode() == nullptr);
+			MANA_ASSERT(node->GetBodyNode() == nullptr);
+			break;
+
 		case SyntaxNode::Id::IntegerToFloat:
 			PostResolverResolve(node->GetLeftNode());
 			MANA_ASSERT(node->GetRightNode() == nullptr);

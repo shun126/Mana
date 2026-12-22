@@ -167,6 +167,7 @@ success('TestUsingResolveNamespacePath.mn')
 success('TestUsingResolveSymbolImport.mn')
 success('TestUsingScopeOrder.mn')
 success('TestUsingSymbol.mn')
+success('TestUnusedResult.mn', '11\n11\n107\n3\ncase\n')
 success('TestVariable01.mn')
 success('TestVariable02.mn')
 success('TestAddressArithmetic.mn',

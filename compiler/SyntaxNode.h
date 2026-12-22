@@ -68,6 +68,11 @@ namespace mana
 			Self,								//!< self (actor)
 			Priority,							//!< priority (integer)
 			ExpressionIf,						//!< 三項演算子 '?'
+			/**
+			 * Expression used as a statement. Its value is removed from the stack.
+			 * 文として書かれた式です。式の値はスタックから取り除かれます。
+			 */
+			ExpressionStatement,
 			Print,								//!< print
 			Return,								//!< return
 			Rollback,							//!< rollback

@@ -49,6 +49,15 @@ namespace mana
 		 */
 		void Remove(const address_t size);
 
+		/**
+		 * Remove data pushed by Push(const void*, address_t). Pass the same number of bytes, because
+		 * the size is rounded up to whole slots.
+		 * Push(const void*, address_t) で積んだデータを取り除きます。大きさはスロット単位に
+		 * 切り上げるため、積んだときと同じバイト数を渡してください。
+		 * @param[in]	size	Number of bytes / バイト数
+		 */
+		void RemoveData(const address_t size);
+
 		/*!
 		 * Push value
 		 * @tparam		T		Specify the arithmetic or pointer type

@@ -577,6 +577,44 @@ ARGUMENT_COMPLETE:
 		}
 	}
 
+	/**
+	 * Emit an instruction that removes an unused value of the given type from the stack.
+	 * A value left behind would be read as an operand of the caller's expression.
+	 * 使われない値をスタックから取り除く命令を出力します。
+	 * 残した値は、呼び出し元の式のオペランドとして読まれてしまいます。
+	 */
+	void CodeGenerator::DiscardValue(const std::shared_ptr<TypeDescriptor>& type) const
+	{
+		// 型が決まらない式は、意味解析の時点でエラーを報告しています
+		if (type == nullptr)
+			return;
+
+		switch (type->GetId())
+		{
+		case TypeDescriptor::Id::Void:
+			break;
+
+		case TypeDescriptor::Id::Char:
+		case TypeDescriptor::Id::Short:
+		case TypeDescriptor::Id::Bool:
+		case TypeDescriptor::Id::Int:
+		case TypeDescriptor::Id::Float:
+		case TypeDescriptor::Id::Actor:
+		case TypeDescriptor::Id::Reference:
+			mCodeBuffer->AddOpecode(IntermediateLanguage::Remove);
+			break;
+
+		case TypeDescriptor::Id::Array:
+		case TypeDescriptor::Id::Struct:
+			mCodeBuffer->AddOpecodeAndOperand(IntermediateLanguage::RemoveData, type->GetMemorySize());
+			break;
+
+		default:
+			CompileError("illegal type of expression in statement");
+			break;
+		}
+	}
+
 	////////////////////////////////////////////////////////////////////////////////
 	/*!
 	 * 式の評価
@@ -594,7 +632,8 @@ ARGUMENT_COMPLETE:
 
 		if (enableAssign)
 		{
-			if (tree->IsNot(SyntaxNode::Id::Assign) && tree->IsNot(SyntaxNode::Id::Call) && tree->GetId() != SyntaxNode::Id::FloatToInteger)
+			if (tree->IsNot(SyntaxNode::Id::Assign) && tree->IsNot(SyntaxNode::Id::Call) &&
+				tree->IsNot(SyntaxNode::Id::MemberFunction) && tree->IsNot(SyntaxNode::Id::FloatToInteger))
 				CompileError("illegal expression in write-statement");
 		}
 		else {
@@ -604,31 +643,8 @@ ARGUMENT_COMPLETE:
 
 		GenerateCode(tree, true);
 
-		if (enableAssign && tree->Is(SyntaxNode::Id::Call) && tree->GetTypeDescriptor())
-		{
-			switch (tree->GetTypeDescriptor()->GetId())
-			{
-			case TypeDescriptor::Id::Void:
-				break;
-
-			case TypeDescriptor::Id::Char:
-			case TypeDescriptor::Id::Short:
-			case TypeDescriptor::Id::Bool:
-			case TypeDescriptor::Id::Int:
-			case TypeDescriptor::Id::Float:
-			case TypeDescriptor::Id::Actor:
-				mCodeBuffer->AddOpecode(IntermediateLanguage::Remove);
-				break;
-
-			case TypeDescriptor::Id::Struct:
-				mCodeBuffer->AddOpecodeAndOperand(IntermediateLanguage::RemoveData, tree->GetTypeDescriptor()->GetMemorySize());
-				break;
-
-			default:
-				MANA_BUG("illegal type of expression");
-				break;
-			}
-		}
+		if (enableAssign && tree->IsNot(SyntaxNode::Id::Assign))
+			DiscardValue(tree->GetTypeDescriptor());
 
 		const int32_t out_depth = mSymbolFactory->CloseBlock();
 		MANA_VERIFY_MESSAGE(
@@ -1348,6 +1364,13 @@ DO_RECURSIVE:
 			mCodeBuffer->ReplaceAddressAll(pc2, mCodeBuffer->GetSize());
 		}
 		break;
+
+		case SyntaxNode::Id::ExpressionStatement:
+			GenerateCode(node->GetLeftNode(), true);
+			DiscardValue(node->GetLeftNode()->GetTypeDescriptor());
+			MANA_ASSERT(node->GetRightNode() == nullptr);
+			MANA_ASSERT(node->GetBodyNode() == nullptr);
+			break;
 
 		case SyntaxNode::Id::IntegerToFloat:
 			GenerateCode(node->GetLeftNode(), enableLoad);

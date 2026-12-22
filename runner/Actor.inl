@@ -1460,7 +1460,8 @@ namespace mana
 
 	inline void Actor::CommandRemoveData(const std::shared_ptr<VM>& vm, Actor& self)
 	{
-		self.mStack.Remove(vm->GetUint32FromMemory(self.mPc + 1) / sizeof(void*));
+		// 積むときと同じ数え方で取り除きます。大きさがスロットの倍数とは限りません
+		self.mStack.RemoveData(vm->GetUint32FromMemory(self.mPc + 1));
 	}
 
 	inline void Actor::CommandCompareEqualData(const std::shared_ptr<VM>& vm, Actor& self)
@@ -1559,6 +1560,8 @@ namespace mana
 					switch (self.mReturnValue.mSize)
 					{
 					case ReturnValue::Invalid:
+						// 外部関数が戻り値を設定しなくても、スクリプトは1つの値を取り出します
+						self.mStack.Push(static_cast<void*>(nullptr));
 						break;
 
 					case ReturnValue::Actor:

@@ -363,6 +363,7 @@ namespace mana
 			"Self",
 			"Priority",
 			"ExpressionIf",
+			"ExpressionStatement",
 			"Print",
 			"Return",
 			"Rollback",

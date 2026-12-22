@@ -49,6 +49,11 @@ namespace mana
 		mUsedSize -= size;
 	}
 
+	inline void Stack::RemoveData(const address_t size)
+	{
+		Deallocate(size);
+	}
+
 	template<typename T>
 	inline void Stack::Push(T value)
 	{

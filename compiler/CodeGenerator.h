@@ -72,6 +72,14 @@ namespace mana
 		void CallNativeFunction(const std::shared_ptr<Symbol>& symbol, const std::shared_ptr<SyntaxNode>& argument, const std::string_view& externalName, const std::shared_ptr<SyntaxNode>& thisPointer);
 		int32_t CallPrintGenerateArgument(int32_t argc, const std::shared_ptr<SyntaxNode>& node);
 		void CallPrint(const std::shared_ptr<SyntaxNode>& node);
+
+		/**
+		 * Emit an instruction that removes an unused value of the given type from the stack.
+		 * 使われない値をスタックから取り除く命令を出力します。
+		 * @param	type	Type of the value / 値の型
+		 */
+		void DiscardValue(const std::shared_ptr<TypeDescriptor>& type) const;
+
 		static void ConditionCheck(const std::shared_ptr<SyntaxNode>& tree);
 		address_t ConditionCore(const std::shared_ptr<SyntaxNode>& tree);
 		address_t Condition(const std::shared_ptr<SyntaxNode>& tree, const bool match);
