@@ -1367,6 +1367,18 @@ DO_RECURSIVE:
 			PostResolverResolve(node->GetLeftNode());
 			PostResolverResolve(node->GetRightNode());
 			PostResolverResolve(node->GetBodyNode());
+			{
+				TypeDescriptor::Id t1, t2;
+				if (GetNodeType(&t1, &t2, node))
+				{
+					// どちらの値が選ばれても、同じ型の値がスタックに残るようにします
+					if (t1 == TypeDescriptor::Id::Actor && t2 == TypeDescriptor::Id::Actor)
+						node->Set(GetTypeDescriptorFactory()->Get(TypeDescriptor::Id::Actor));
+					else
+						AutoCast(node);
+					TypeDescriptor::Compatible(node->GetLeftNode()->GetTypeDescriptor(), node->GetRightNode()->GetTypeDescriptor());
+				}
+			}
 			break;
 
 		case SyntaxNode::Id::IntegerToFloat:

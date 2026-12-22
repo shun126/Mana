@@ -1,0 +1,12 @@
+/*
+ *  mana (script)
+ */
+
+actor TestConditionalOperatorMismatch
+{
+    action main()
+    {
+        int condition = 1;
+        string text = condition ? "text" : 1;
+    }
+}

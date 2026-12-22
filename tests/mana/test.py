@@ -125,6 +125,22 @@ fail('TestConstDeclInvalidAssign.mn', 'cannot assign to const')
 fail('TestConstDeclInvalidCall.mn', 'constant expression')
 fail('TestConstDeclInvalidDefine.mn', 'syntax error')
 fail('TestConstDeclInvalidType.mn', 'incompatible type')
+success('TestConditionalOperator.mn',
+	'int: 10 20\n'
+	'global: 30\n'
+	'nested: many one none\n'
+	'inside: 120\n'
+	'logical: 1\n'
+	'bool: 1\n'
+	'float: 1.500000 1.000000\n'
+	'argument: 1.500000\n'
+	'rounded: 7\n'
+	'struct: 1 3\n'
+	'left 1\n'
+	'right 2\n'
+	'guide\n'
+	'keeper\n')
+fail('TestConditionalOperatorMismatch.mn', 'incompatible type of operand')
 success('TestConstDeclOk.mn', '1 3 3 4\n')
 success('TestConstant01.mn')
 success('TestExtendAfterMember.mn')
