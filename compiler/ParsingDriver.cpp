@@ -171,8 +171,10 @@ namespace mana
 	/**
 	 * Collect the initializers of global and static variables in declaration order.
 	 * Each initializer is collected exactly once, because it may have side effects.
+	 * Initializers in a namespace stay inside a node of that namespace.
 	 * グローバル変数とstatic変数の初期化式を、宣言順に集めます。
 	 * 初期化式には副作用があり得るので、1つの式は1回だけ集めます。
+	 * 名前空間の中の初期化式は、同じ名前空間のノードで包みます。
 	 */
 	std::shared_ptr<SyntaxNode> ParsingDriver::CollectGlobalInitializerStatements(const std::shared_ptr<SyntaxNode>& root)
 	{
@@ -191,6 +193,24 @@ namespace mana
 			case SyntaxNode::Id::Static:
 				// static の子は、allocate を伴う場合は Allocate、伴わない場合は宣言そのものです
 				statements = AppendNode(statements, CollectGlobalInitializerStatements(node->GetLeftNode()));
+				break;
+
+			case SyntaxNode::Id::Namespace:
+				if (const std::shared_ptr<SyntaxNode> initializers = CollectGlobalInitializerStatements(node->GetLeftNode()))
+				{
+					// 初期化式の名前は、宣言した名前空間と、その中の using を使って解決します
+					std::shared_ptr<SyntaxNode> scope;
+					for (std::shared_ptr<SyntaxNode> child = node->GetLeftNode(); child; child = child->GetNextNode())
+					{
+						if (child->Is(SyntaxNode::Id::Using))
+							scope = AppendNode(scope, child->Clone());
+					}
+
+					std::shared_ptr<SyntaxNode> namespaceNode = std::make_shared<SyntaxNode>(SyntaxNode::Id::Namespace);
+					namespaceNode->Set(node->GetString());
+					namespaceNode->SetLeftNode(AppendNode(scope, initializers));
+					statements = AppendNode(statements, namespaceNode);
+				}
 				break;
 
 			default:

@@ -1,0 +1,99 @@
+/*
+ *  mana (script)
+ */
+
+// 名前空間の中のグローバル変数も、宣言順に1回だけ初期化します
+
+int gCount;
+int gOrder;
+
+int next()
+{
+    gCount = gCount + 1;
+    return gCount;
+}
+
+int record(int tens, int ones)
+{
+    gOrder = gOrder * 10 + ones;
+    return tens * 10 + ones;
+}
+
+int gFirst = record(1, 1);
+
+namespace World::Units
+{
+    actor Guard
+    {
+        action talk()
+        {
+            print("guard %d\n", gLast);
+        }
+    }
+
+    const int kPower = 4;
+}
+
+namespace Game
+{
+    using World::Units;
+
+    const int kBase = 5;
+
+    int gLevel = kBase;
+    int gPower = kPower * 2;
+    int gSecond = record(2, 2);
+    float gSpeed = 1.5;
+    string gName = "game";
+    Actor gKeeper = Guard;
+
+    static
+    {
+        int sValue = gLevel + 1;
+    }
+
+    static allocate 16
+    {
+        int sAllocated = next();
+    }
+
+    namespace Deep
+    {
+        int gInner = record(3, 3);
+        int gFromOuter = gLevel * 10;
+    }
+
+    int gAfterDeep = record(4, 4);
+}
+
+int gBetween = record(5, 5);
+
+// 同じ名前空間を再び開いた場合
+namespace Game
+{
+    int gReopened = record(6, 6) + gLevel;
+}
+
+namespace Outer::Inner
+{
+    int gJoined = next();
+}
+
+namespace Empty
+{
+    int gUnset;
+}
+
+int gLast = record(7, 7);
+
+actor TestGlobalInitNamespace
+{
+    action main()
+    {
+        print("%d %d %d %f %s\n", gLevel, gPower, gSecond, gSpeed, gName);
+        print("%d %d %d %d\n", sValue, sAllocated, gInner, gFromOuter);
+        print("%d %d %d %d %d\n", gAfterDeep, gBetween, gReopened, gJoined, gUnset);
+        print("order %d count %d\n", gOrder, gCount);
+        await(1, gKeeper->talk());
+    }
+}

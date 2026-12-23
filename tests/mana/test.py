@@ -140,6 +140,12 @@ success('TestGlobalInit.mn',
 	'constFloat: 1.500000\n'
 	'orderedB: 2\n'
 	'runtimeValue: 563\n')
+success('TestGlobalInitNamespace.mn',
+	'5 8 22 1.500000 game\n'
+	'6 1 33 50\n'
+	'44 55 71 2 0\n'
+	'order 1234567 count 2\n'
+	'guard 77\n')
 success('TestGlobalInitOnce.mn',
 	'global: 1 2 0 3 9\n'
 	'static: 4 5 0 6 1.500000\n'
