@@ -11,7 +11,10 @@
 #include <chrono>
 #include <functional>
 #include <memory>
+#include <string>
+#include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace mana
 {
@@ -112,6 +115,16 @@ namespace mana
 		 */
 		void AdvanceTime(const double deltaSeconds);
 
+		/**
+		 * Register an actor created at run time. The VM copies the name, so the caller may destroy it.
+		 * Throws std::invalid_argument if the name is already registered.
+		 * 実行時に作ったアクターを登録します。名前はVMが複製するため、呼び出し側は破棄できます。
+		 * 登録済みの名前の場合は std::invalid_argument を投げます。
+		 * @param[in]	name	Name of the actor / アクターの名前
+		 * @param[in]	actor	Actor to register / 登録するアクター
+		 */
+		void RegisterRuntimeActor(const std::string_view& name, const std::shared_ptr<Actor>& actor);
+
 		//! 前回時計を進めてからの実時間（秒）
 		[[nodiscard]] double GetSecondsSinceLastRun() const;
 
@@ -129,6 +142,15 @@ namespace mana
 		const char* mConstantPool = nullptr;
 		//std::vector<,*> m,Array;					//!< , オブジェクトへの配列
 		std::unordered_map<std::string, ExternalFunctionType> mFunctions;
+
+		/**
+		 * Names of the actors created at run time. The keys of mActors refer to these strings, so an
+		 * element must not be erased while its actor is registered.
+		 * 実行時に作ったアクターの名前です。mActors のキーがこの文字列を参照するため、
+		 * アクターの登録中は要素を削除しないでください。
+		 */
+		std::unordered_set<std::string> mRuntimeActorNames;
+
 		std::unordered_map<std::string_view, std::shared_ptr<Actor>> mActors;		//!< オブジェクトへの連想配列
 		std::unordered_map<std::string_view, const ActorInfoHeader*> mPhantoms;		//!< phantomを表すActorオブジェクトへの連想配列
 		Buffer mGlobalVariables;

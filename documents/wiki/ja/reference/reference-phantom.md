@@ -65,6 +65,10 @@ Phantom の生成はホスト側 C++ API の責務です。
 
 存在しない Phantom 名を `CreateActorFromPhantom` に渡すと、VM は `Phantom not found` の実行時エラーを発生させます。
 
+登録済みの Actor 名を第2引数に渡すと、VM は `std::invalid_argument` を投げ、既存の Actor を残します。
+
+Actor 名の文字列は VM が複製します。生成後に呼び出し側の文字列を破棄しても問題ありません。
+
 ## 関連項目
 
 - [Actor](./reference-actor.md)

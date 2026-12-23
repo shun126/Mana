@@ -292,6 +292,7 @@ namespace mana
 		mDeltaSeconds = 0;
 		mLastRun = std::chrono::steady_clock::now();
 		mActors.clear();
+		mRuntimeActorNames.clear();
 		mPhantoms.clear();
 
 		// グローバル変数と静的変数のメモリを解放します
@@ -472,11 +473,8 @@ namespace mana
 		if (actor->mVM.lock() != shared_from_this())
 			throw std::runtime_error("It is not possible to duplicate actors of different VMs");
 
-		if (mActors.find(newName) != mActors.end())
-			throw std::invalid_argument("Symbol has already been registered");
-
-		const std::shared_ptr<Actor>& newActor = actor->Clone();
-		mActors[newName] = newActor;
+		const std::shared_ptr<Actor> newActor = actor->Clone();
+		RegisterRuntimeActor(newName, newActor);
 		return newActor;
 	}
 
@@ -487,26 +485,36 @@ namespace mana
 
 	inline std::shared_ptr<Actor> VM::CreateActorFromPhantom(const char* name, const char* newName)
 	{
-		const ActorInfoHeader* actorInfo = mPhantoms[name];
-		if (actorInfo == nullptr)
+		const auto phantom = mPhantoms.find(name);
+		if (phantom == mPhantoms.end())
 			throw std::runtime_error("Phantom not found");
 
+		const ActorInfoHeader* actorInfo = phantom->second;
 		if ((actorInfo->mFlag & (1 << ActorInfoHeader::Flag::Phantom)) == 0)
 			throw std::runtime_error("It is not a phantom");
 
-		std::shared_ptr<Actor> newActor = std::make_shared<Actor>(shared_from_this(), actorInfo->mVariableSize);
-		mActors[newName] = newActor;
+		const std::shared_ptr<Actor> newActor = std::make_shared<Actor>(shared_from_this(), actorInfo->mVariableSize);
 
-		{
-			const ActionInfoHeader* actionInfo = reinterpret_cast<const ActionInfoHeader*>(actorInfo + 1);
-			for (int32_t j = 0; j < actorInfo->mNumberOfActions; ++j, ++actorInfo)
-			{
-				const char* actionName = mConstantPool + actionInfo->mName;
-				newActor->mActions[actionName] = /*mInstructionPool + */actionInfo->mAddress;
-			}
-		}
+		const ActionInfoHeader* actionInfo = reinterpret_cast<const ActionInfoHeader*>(actorInfo + 1);
+		for (uint16_t j = 0; j < actorInfo->mNumberOfActions; ++j, ++actionInfo)
+			newActor->SetAction(mConstantPool + actionInfo->mName, actionInfo->mAddress);
 
+		RegisterRuntimeActor(newName, newActor);
 		return newActor;
+	}
+
+	inline void VM::RegisterRuntimeActor(const std::string_view& name, const std::shared_ptr<Actor>& actor)
+	{
+		if (mActors.find(name) != mActors.end())
+			throw std::invalid_argument("Symbol has already been registered");
+
+		// unordered_set の要素は再ハッシュでも移動しないので、キーとして参照できます
+		const std::string_view ownedName = *mRuntimeActorNames.emplace(name).first;
+		mActors[ownedName] = actor;
+
+#if MANA_BUILD_TARGET < MANA_BUILD_RELEASE
+		actor->SetActorName(ownedName);
+#endif
 	}
 
 	inline uint16_t VM::GetUint16FromMemory(const uint32_t address) const
