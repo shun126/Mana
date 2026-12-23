@@ -709,6 +709,32 @@ namespace
 		actor->SetReturnInteger(left + right);
 	}
 
+	//! 複製元のアクターが無い場合は例外で知らせ、何も登録しません
+	void TestCreateActorWithoutSource()
+	{
+		BeginCase("CreateActorWithoutSource");
+		const auto result = CompileSource({ { "main.mn", "actor Guide { action main() { } }" } }, "main.mn");
+		Check(result.mSucceeded, "source should compile");
+		if (!result.mSucceeded) return;
+
+		const auto image = std::make_shared<std::vector<uint8_t>>(result.mProgramImage);
+		auto vm = std::make_shared<mana::VM>();
+		vm->LoadProgram(std::shared_ptr<const void>(image, image->data()));
+
+		bool rejected = false;
+		try { (void)vm->CreateActor("Missing", "Guide01"); } catch (const std::runtime_error&) { rejected = true; }
+		Check(rejected, "an unknown source actor is rejected");
+		Check(vm->FindActor("Guide01") == nullptr, "CreateActor registers nothing on failure");
+
+		rejected = false;
+		try { (void)vm->CloneActor(nullptr, "Guide02"); } catch (const std::invalid_argument&) { rejected = true; }
+		Check(rejected, "a null source actor is rejected");
+		Check(vm->FindActor("Guide02") == nullptr, "CloneActor registers nothing on failure");
+
+		const auto created = vm->CreateActor("Guide", "Guide03");
+		Check(created != nullptr && vm->FindActor("Guide03") == created, "an existing source actor is cloned");
+	}
+
 	void TestNativeFunctionBinding()
 	{
 		BeginCase("NativeFunctionBinding");
@@ -1172,6 +1198,7 @@ int main()
 	TestSubscriptOutOfRangeIsCaught();
 	TestSubscriptOverflowIsCaught();
 	TestAddressArithmetic();
+	TestCreateActorWithoutSource();
 	TestNativeFunctionBinding();
 	TestUnusedNativeResult();
 	TestDelaySeconds();
