@@ -102,6 +102,26 @@ actor CounterExample
 }
 ```
 
+Inside a member Function, the member variables and member Functions of the same Struct can be used without `this.`. A name is looked up in the following order.
+
+1. Local variables and parameters
+2. Members of the Struct
+3. Global variables and Functions
+
+If a local variable or parameter has the same name as a member, use `this.` to refer to the member.
+
+```mana
+struct Health
+{
+    int value;
+
+    void set(int value)
+    {
+        this.value = value;
+    }
+}
+```
+
 In the current compiler, a Struct's member Function can contain ordinary Mana code too. For example, it can take an Actor as an argument and send it a Request.
 
 ```mana

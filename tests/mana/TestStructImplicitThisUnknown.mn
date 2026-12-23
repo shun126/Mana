@@ -1,0 +1,20 @@
+/*
+ *  mana (script)
+ */
+
+struct Counter
+{
+    int value;
+
+    void set()
+    {
+        value = missing;
+    }
+}
+
+actor TestStructImplicitThisUnknown
+{
+    action main()
+    {
+    }
+}

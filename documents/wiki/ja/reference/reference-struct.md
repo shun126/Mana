@@ -102,6 +102,26 @@ actor CounterExample
 }
 ```
 
+メンバー Function の中では、同じ Struct のメンバー変数とメンバー Function を、`this.` を付けずに使えます。名前は次の順に探します。
+
+1. ローカル変数と引数
+2. Struct のメンバー
+3. グローバル変数と Function
+
+ローカル変数や引数がメンバーと同じ名前の場合は、`this.` を付けるとメンバーを参照できます。
+
+```mana
+struct Health
+{
+    int value;
+
+    void set(int value)
+    {
+        this.value = value;
+    }
+}
+```
+
 現行コンパイラでは、Struct のメンバー Function からも通常の Mana の処理を記述できます。例えば Actor を引数として受け取り、Request を送ることもできます。
 
 ```mana
