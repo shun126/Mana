@@ -94,6 +94,11 @@ namespace Empty
 
 int gLast = record(7, 7);
 
+using Game;
+using Game::Deep;
+using Outer::Inner;
+using Empty;
+
 actor TestGlobalInitNamespace
 {
     action main()
