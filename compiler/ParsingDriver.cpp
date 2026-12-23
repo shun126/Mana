@@ -945,6 +945,16 @@ std::shared_ptr<SyntaxNode> ParsingDriver::CreateAwait(const std::shared_ptr<Syn
 		return node;
 	}
 
+	std::shared_ptr<SyntaxNode> ParsingDriver::CreateExpressionStatement(const std::shared_ptr<SyntaxNode>& expression)
+	{
+		if (expression == nullptr || expression->Is(SyntaxNode::Id::Assign))
+			return expression;
+
+		std::shared_ptr<SyntaxNode> node = std::make_shared<SyntaxNode>(SyntaxNode::Id::ExpressionStatement);
+		node->SetLeftNode(expression);
+		return node;
+	}
+
 	std::shared_ptr<SyntaxNode> ParsingDriver::CreateExpressionIf(const std::shared_ptr<SyntaxNode>& condition, const std::shared_ptr<SyntaxNode>& trueStatement, const std::shared_ptr<SyntaxNode>& falseStatement)
 	{
 		std::shared_ptr<SyntaxNode> node = std::make_shared<SyntaxNode>(SyntaxNode::Id::ExpressionIf);

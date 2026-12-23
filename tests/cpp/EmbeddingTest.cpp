@@ -745,6 +745,71 @@ namespace
 		CheckEqual(ScriptOutputOnly(JoinTrace()), "sum 7\n", "the native function should have been called");
 	}
 
+	//! 外部関数の戻り値を使わなくても、スタックの大きさは変わりません
+	void TestUnusedNativeResult()
+	{
+		BeginCase("UnusedNativeResult");
+		const auto result = CompileSource({ { "main.mn", R"(
+native void recordStack();
+native int nativeInt();
+native string nativeString();
+native vec3 nativeVector();
+native int nativeWithoutResult();
+struct Counter {
+ int value;
+ native int next();
+}
+actor Root {
+ action main() {
+  Counter counter;
+  int i;
+  recordStack();
+  nativeWithoutResult();
+  recordStack();
+  for (i = 0; i < 10; i++) {
+   nativeInt();
+   nativeString();
+   nativeVector();
+   counter.next();
+   recordStack();
+  }
+  for (i = 0; i < 10; counter.next())
+   i = i + 1;
+  recordStack();
+ }
+}
+)" } }, "main.mn");
+		Check(result.mSucceeded, "source should compile");
+		if (!result.mSucceeded)
+		{
+			std::printf("%s", DiagnosticsToString(result).c_str());
+			return;
+		}
+
+		std::vector<mana::address_t> sizes;
+		int nextCount = 0;
+		const auto image = std::make_shared<std::vector<uint8_t>>(result.mProgramImage);
+		auto vm = std::make_shared<mana::VM>();
+		vm->RegisterFunction("recordStack", [&sizes](const std::shared_ptr<mana::Actor>& actor, void*) { sizes.push_back(actor->GetStack().GetSize()); });
+		vm->RegisterFunction("nativeInt", [](const std::shared_ptr<mana::Actor>& actor, void*) { actor->SetReturnInteger(1); });
+		vm->RegisterFunction("nativeString", [](const std::shared_ptr<mana::Actor>& actor, void*) { actor->SetReturnString("text"); });
+		vm->RegisterFunction("nativeVector", [](const std::shared_ptr<mana::Actor>& actor, void*)
+			{
+				const float vector[3] = { 1.0f, 2.0f, 3.0f };
+				actor->SetReturnData(vector, sizeof(vector));
+			});
+		vm->RegisterFunction("nativeWithoutResult", [](const std::shared_ptr<mana::Actor>&, void*) {});
+		vm->RegisterFunction("Counter::next", [&nextCount](const std::shared_ptr<mana::Actor>& actor, void*) { actor->SetReturnInteger(++nextCount); });
+		vm->LoadProgram(std::shared_ptr<const void>(image, image->data()));
+		while (vm->Run(0.0))
+			;
+
+		Check(sizes.size() == 13, "the action runs to its end");
+		Check(nextCount == 20, "a member function is allowed as the iteration of a for statement");
+		for (const auto size : sizes)
+			Check(size == sizes.front(), "unused results are removed");
+	}
+
 	void TestDelaySeconds()
 	{
 		BeginCase("DelaySeconds");
@@ -1108,6 +1173,7 @@ int main()
 	TestSubscriptOverflowIsCaught();
 	TestAddressArithmetic();
 	TestNativeFunctionBinding();
+	TestUnusedNativeResult();
 	TestDelaySeconds();
 	TestCallExclusiveDelay();
 	TestIndependentActorStartup();

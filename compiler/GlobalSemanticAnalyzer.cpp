@@ -875,6 +875,7 @@ namespace mana
 		case SyntaxNode::Id::Assign:
 		case SyntaxNode::Id::Const:
 		case SyntaxNode::Id::ExpressionIf:
+		case SyntaxNode::Id::ExpressionStatement:
 		case SyntaxNode::Id::MemberFunction:
 		case SyntaxNode::Id::MemberVariable:
 		case SyntaxNode::Id::Call:

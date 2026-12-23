@@ -148,6 +148,12 @@ namespace mana
 		static std::shared_ptr<SyntaxNode> CreateRightShiftAndAssign(const std::shared_ptr<SyntaxNode>& leftHand, const std::shared_ptr<SyntaxNode>& rightHand);
 		std::shared_ptr<SyntaxNode> CreateIncrement(const std::shared_ptr<SyntaxNode>& expression);
 		std::shared_ptr<SyntaxNode> CreateDecrement(const std::shared_ptr<SyntaxNode>& expression);
+		/**
+		 * Create a statement from an expression. An assignment leaves no value, so it is returned as is.
+		 * 式から文を作ります。代入は値を残さないので、そのまま返します。
+		 */
+		static std::shared_ptr<SyntaxNode> CreateExpressionStatement(const std::shared_ptr<SyntaxNode>& expression);
+
 		static std::shared_ptr<SyntaxNode> CreateExpressionIf(const std::shared_ptr<SyntaxNode>& condition, const std::shared_ptr<SyntaxNode>& trueStatement, const std::shared_ptr<SyntaxNode>& falseStatement);
 
 		// primary

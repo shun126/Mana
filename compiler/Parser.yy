@@ -337,6 +337,7 @@ statement		: tIF '(' expression ')' statement
 				| block
 				| declaration ';'
 				| expression ';'
+					{ $$ = mParsingDriver->CreateExpressionStatement($1); }
 				| ';'
 					{ $$ = nullptr; }
 				| error ';'
