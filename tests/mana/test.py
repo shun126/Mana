@@ -162,6 +162,16 @@ success('TestConditionalOperator.mn',
 fail('TestConditionalOperatorMismatch.mn', 'incompatible type of operand')
 success('TestConstDeclOk.mn', '1 3 3 4\n')
 success('TestConstant01.mn')
+success('TestConstantString.mn',
+	'print: Hello Hello Mana []\n'
+	'local: local\n'
+	'global: Hello\n'
+	'variable: Hello\n'
+	'assigned: Mana\n'
+	'argument: [Hello][local]\n'
+	'return: Hello Mana\n'
+	'member: Mana Hello\n'
+	'locals: 1\n')
 success('TestExtendAfterMember.mn')
 success('TestExtendNamespaceResolution.mn')
 success('TestForwardReferenceUsing.mn')
