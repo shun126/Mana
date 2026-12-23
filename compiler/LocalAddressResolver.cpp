@@ -19,7 +19,6 @@ namespace mana
 		mJumpChainTablePointer = 0;
 
 		mJumpSwitchStackPointer = 0;
-		mJumpSwitchEntryStackPointer = mJumpSwitchEntryStack;
 	}
 
 	void LocalAddressResolver::OpenChain(JumpChainStatus status)
@@ -93,36 +92,34 @@ namespace mana
 	void LocalAddressResolver::OpenSwitchBlock(const std::shared_ptr<TypeDescriptor>& type)
 	{
 		++mJumpSwitchStackPointer;
-		mJumpSwitchStack[mJumpSwitchStackPointer].mStackPointer = mJumpSwitchEntryStackPointer;
+		mJumpSwitchStack[mJumpSwitchStackPointer].mFirstEntry = mJumpSwitchEntryStack.size();
 		mJumpSwitchStack[mJumpSwitchStackPointer].mDefaultAddress = -1;
 		mJumpSwitchStack[mJumpSwitchStackPointer].mType = type;
+	}
+
+	int32_t LocalAddressResolver::OpenSwitchLabel()
+	{
+		// 前の文から続けて実行する場合は、既に値を取り除いているので読み飛ばします
+		const auto fallThrough = mCodeBuffer->AddOpecodeAndOperand(IntermediateLanguage::Branch);
+
+		const int32_t address = mCodeBuffer->GetSize();
+		RemoveSwitchValue();
+
+		mCodeBuffer->ReplaceAddressAll(fallThrough, mCodeBuffer->GetSize());
+		return address;
 	}
 
 	void LocalAddressResolver::RegisterSwitchCase(const std::shared_ptr<SyntaxNode>& node)
 	{
 		if (mJumpSwitchStackPointer > 0)
-		{
-			JumpSwitchEntry *p;
-			mJumpSwitchEntryStackPointer->mNode = node;
-			for (p = mJumpSwitchStack[mJumpSwitchStackPointer].mStackPointer; p->mNode != node; p++)
-				;
-			if (p >= mJumpSwitchEntryStackPointer)
-			{
-				mJumpSwitchEntryStackPointer->mAddress = mCodeBuffer->GetSize();
-				mJumpSwitchEntryStackPointer++;
-			}
-			else
-			{
-				CompileError("duplicated case constant");
-			}
-		}
+			mJumpSwitchEntryStack.push_back({ node, OpenSwitchLabel() });
 	}
 
 	void LocalAddressResolver::RegisterSwitchDefault(void)
 	{
 		if (mJumpSwitchStackPointer > 0 && mJumpSwitchStack[mJumpSwitchStackPointer].mDefaultAddress < 0)
 		{
-			mJumpSwitchStack[mJumpSwitchStackPointer].mDefaultAddress = mCodeBuffer->GetSize();
+			mJumpSwitchStack[mJumpSwitchStackPointer].mDefaultAddress = OpenSwitchLabel();
 		}
 		else
 		{
@@ -132,8 +129,9 @@ namespace mana
 
 	void LocalAddressResolver::ResolveSwitchBlock(const std::shared_ptr<CodeGenerator>& codeGenerator)
 	{
-		for (const auto* p = mJumpSwitchStack[mJumpSwitchStackPointer].mStackPointer; p < mJumpSwitchEntryStackPointer; p++)
+		for (size_t i = mJumpSwitchStack[mJumpSwitchStackPointer].mFirstEntry; i < mJumpSwitchEntryStack.size(); ++i)
 		{
+			const JumpSwitchEntry* p = &mJumpSwitchEntryStack[i];
 			switch (p->mNode->GetTypeDescriptor()->GetId())
 			{
 			case TypeDescriptor::Id::Char:
@@ -180,10 +178,17 @@ namespace mana
 			mCodeBuffer->AddOpecodeAndOperand(IntermediateLanguage::Branch, mJumpSwitchStack[mJumpSwitchStackPointer].mDefaultAddress);
 		}
 
-		mJumpSwitchEntryStackPointer = mJumpSwitchStack[mJumpSwitchStackPointer].mStackPointer;
+		mJumpSwitchEntryStack.resize(mJumpSwitchStack[mJumpSwitchStackPointer].mFirstEntry);
 	}
 
 	void LocalAddressResolver::CloseSwitchBlock(void)
+	{
+		// どのラベルにも一致しなかった場合だけ、ここを実行します
+		RemoveSwitchValue();
+		--mJumpSwitchStackPointer;
+	}
+
+	void LocalAddressResolver::RemoveSwitchValue()
 	{
 		switch (mJumpSwitchStack[mJumpSwitchStackPointer].mType->GetId())
 		{
@@ -209,7 +214,5 @@ namespace mana
 		default:
 			MANA_BUG("Illegal type");
 		}
-
-		--mJumpSwitchStackPointer;
 	}
 }

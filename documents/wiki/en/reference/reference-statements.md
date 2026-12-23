@@ -117,6 +117,10 @@ default:
 }
 ```
 
+The value is evaluated once and compared with the `case` labels from top to bottom. The first match is executed. If no label matches, `default` is executed, wherever it is written. Without `default`, the `switch` does nothing.
+
+Without `break`, execution continues with the next `case` or `default`. `return`, and `continue` inside a loop, can also leave a `switch`.
+
 ## return
 
 In a Function, it returns to the caller.

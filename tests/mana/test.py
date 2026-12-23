@@ -150,6 +150,21 @@ success('TestStatementFor.mn')
 success('TestStatementIf.mn')
 success('TestStatementLoop.mn')
 success('TestStatementSwitch.mn')
+success('TestStatementSwitchFlow.mn',
+	'one two other \n'
+	'1 / 2 / d 1 / \n'
+	'only 4 \n'
+	'12 3 d 4 / 12 3 d 4 / 3 d 4 / 4 / d 4 / \n'
+	'one none none \n'
+	'return: 111 104 199\n'
+	'float: 1.500000\n'
+	'struct: 3 4\n'
+	'nested: 11 12 19 20 0\n'
+	'loops: 3100\n'
+	'inside: 106 1\n'
+	'evaluated: 1\n'
+	'guide waited\n'
+	'locals: 1 2\n')
 success('TestStatementWhile.mn')
 success('TestStruct01.mn')
 success('TestStructMethod01.mn')

@@ -1,0 +1,254 @@
+/*
+ *  mana (script)
+ */
+
+// switch の実行順序と、途中で抜けた時の動作を確かめます
+
+struct Pair
+{
+    int x;
+    int y;
+}
+
+const int Second = 2;
+int gCount;
+
+int count(int value)
+{
+    gCount = gCount + 1;
+    return value;
+}
+
+void byDefault(int value)
+{
+    switch (value)
+    {
+    case 1:
+        print("one ");
+        break;
+    case Second:
+        print("two ");
+        break;
+    default:
+        print("other ");
+        break;
+    }
+}
+
+void defaultFirst(int value)
+{
+    switch (value)
+    {
+    default:
+        print("d ");
+    case 1:
+        print("1 ");
+        break;
+    case 2:
+        print("2 ");
+    }
+    print("/ ");
+}
+
+void onlyDefault(int value)
+{
+    switch (value)
+    {
+    default:
+        print("only %d ", value);
+    }
+}
+
+void through(int value)
+{
+    switch (value)
+    {
+    case 1:
+    case 2:
+        print("12 ");
+    case 3:
+        print("3 ");
+    default:
+        print("d ");
+    case 4:
+        print("4 ");
+    }
+    print("/ ");
+}
+
+void noMatch(int value)
+{
+    switch (value)
+    {
+    case 1:
+        print("one ");
+    }
+    print("none ");
+}
+
+int find(int value)
+{
+    switch (value)
+    {
+    case 1:
+        return 11;
+    case 2:
+        {
+            int doubled = value * 2;
+            return doubled;
+        }
+    default:
+        return 99;
+    }
+    return 0;
+}
+
+float findFloat(float value)
+{
+    switch (value)
+    {
+    case 1.5:
+        return 0.5;
+    }
+    return 2.5;
+}
+
+Pair findPair(int value)
+{
+    Pair pair;
+    pair.x = value;
+    pair.y = 0;
+    switch (value)
+    {
+    case 3:
+        pair.y = 4;
+        return pair;
+    }
+    return pair;
+}
+
+int nested(int outer, int inner)
+{
+    switch (outer)
+    {
+    case 1:
+        switch (inner)
+        {
+        case 1:
+            return 11;
+        case 2:
+            break;
+        default:
+            return 19;
+        }
+        return 12;
+    case 2:
+        return 20;
+    }
+    return 0;
+}
+
+int loops()
+{
+    int sum = 0;
+    for (int i = 0; i < 100; ++i)
+    {
+        for (int j = 0; j < 100; ++j)
+        {
+            switch (j)
+            {
+            case 0:
+                sum = sum + 1;
+                break;
+            default:
+                continue;
+            }
+        }
+    }
+
+    int k = 0;
+    while (k < 5)
+    {
+        k = k + 1;
+        switch (k)
+        {
+        case 1:
+        case 3:
+            continue;
+        }
+        sum = sum + 1000;
+    }
+    return sum;
+}
+
+int loopInside(int value)
+{
+    int sum = 0;
+    switch (value)
+    {
+    case 1:
+        for (int i = 0; i < 10; ++i)
+        {
+            if (i == 4)
+                break;
+            sum = sum + i;
+        }
+        sum = sum + 100;
+        break;
+    case 2:
+        sum = 1;
+    }
+    return sum;
+}
+
+actor Guide
+{
+    action talk()
+    {
+        int step = 2;
+        switch (step)
+        {
+        case 2:
+            print("guide ");
+            yield();
+            print("waited\n");
+            return;
+        }
+        print("must not run\n");
+    }
+}
+
+actor TestStatementSwitchFlow
+{
+    action main()
+    {
+        int first = 1;
+        int last = 2;
+
+        byDefault(1); byDefault(2); byDefault(5); print("\n");
+        defaultFirst(1); defaultFirst(2); defaultFirst(3); print("\n");
+        onlyDefault(4); print("\n");
+        through(1); through(2); through(3); through(4); through(5); print("\n");
+        noMatch(1); noMatch(2); print("\n");
+
+        print("return: %d %d %d\n", 100 + find(1), 100 + find(2), 100 + find(3));
+        print("float: %f\n", 1.0 + findFloat(1.5));
+        Pair pair;
+        pair = findPair(3);
+        print("struct: %d %d\n", pair.x, pair.y);
+        print("nested: %d %d %d %d %d\n", nested(1, 1), nested(1, 2), nested(1, 3), nested(2, 0), nested(3, 0));
+        print("loops: %d\n", loops());
+        print("inside: %d %d\n", loopInside(1), loopInside(2));
+
+        switch (count(2))
+        {
+        case 1:
+        case 2:
+        case 3:
+            print("evaluated: %d\n", gCount);
+        }
+
+        await(1, Guide->talk());
+        print("locals: %d %d\n", first, last);
+    }
+}

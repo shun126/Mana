@@ -175,7 +175,6 @@ namespace mana
 		static std::shared_ptr<SyntaxNode> CreateIdentifier(const std::string_view& identifier);
 
 		// cases
-		static std::shared_ptr<SyntaxNode> BindCaseNode(const std::shared_ptr<SyntaxNode>& next, const std::shared_ptr<SyntaxNode>& kase);
 
 		// case
 		static std::shared_ptr<SyntaxNode> CreateSwitchCaseNode(const std::shared_ptr<SyntaxNode>& expression, const std::shared_ptr<SyntaxNode>& statements);

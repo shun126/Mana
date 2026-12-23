@@ -506,8 +506,8 @@ optional_empty_parens
 				;
 
 cases			: case
-				| cases case
-					{ $$ = mParsingDriver->BindCaseNode($1, $2); }
+				| case cases
+					{ $$ = mParsingDriver->Bind($1, $2); }
 				;
 case			: tCASE expression ':' statements
 					{ $$ = mParsingDriver->CreateSwitchCaseNode($2, $4); }
