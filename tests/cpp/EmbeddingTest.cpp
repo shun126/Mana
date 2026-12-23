@@ -929,6 +929,79 @@ actor Root {
 		Check(resumed == std::vector<bool>({ false, false, true, false }), "a repeating function is told once that it was resumed");
 	}
 
+	//! 外部関数の中で割り込みと同期呼び出しを組み合わせても、どのアクションの命令も飛ばしません
+	void TestNestedRunInNativeFunction()
+	{
+		BeginCase("NestedRunInNativeFunction");
+		const auto result = CompileSource({ { "main.mn", R"(
+native void requestAndSync(int a);
+native int repeatAndSync(int a);
+native void leave(int a, int b);
+actor Root {
+ action main() {
+  int first; int second; first = 1; second = 2;
+  requestAndSync(3); print("main %d %d\n", first, second);
+  print("repeat %d\n", 100 + repeatAndSync(4)); print("main %d %d\n", first, second);
+  request(5, Root->inner()); print("main %d %d\n", first, second);
+ }
+ action pending() { int a; int b; int c; a = 5; b = 6; c = 7; print("pending %d %d %d\n", a, b, c); }
+ action higher() { int a; a = 8; print("higher %d\n", a); }
+ action inner() { int a; a = 9; print("inner %d\n", a); leave(10, 11); print("must not run\n"); }
+}
+)" } }, "main.mn");
+		Check(result.mSucceeded, "source should compile");
+		if (!result.mSucceeded)
+		{
+			std::printf("%s", DiagnosticsToString(result).c_str());
+			return;
+		}
+
+		using ActorPointer = std::shared_ptr<mana::Actor>;
+
+		// どちらの同期呼び出しでも結果は同じです
+		for (const bool exclusive : { false, true })
+		{
+			int repeatCount = 0;
+			const auto call = [exclusive](const ActorPointer& actor)
+			{
+				return exclusive ? actor->CallExclusive(8, "higher", nullptr) : actor->SyncCall(8, "higher", nullptr);
+			};
+			const auto image = std::make_shared<std::vector<uint8_t>>(result.mProgramImage);
+			auto vm = std::make_shared<mana::VM>();
+			vm->RegisterFunction("requestAndSync", [&](const ActorPointer& actor, void*)
+				{
+					actor->Request(5, "pending", nullptr);
+					Check(call(actor), "a synchronous call succeeds above a pending request");
+				});
+			vm->RegisterFunction("repeatAndSync", [&](const ActorPointer& actor, void*)
+				{
+					if (++repeatCount == 1)
+					{
+						// 同期呼び出しの前に指定した繰り返しも有効です
+						actor->Repeat(true);
+						Check(call(actor), "a synchronous call succeeds while repeating");
+					}
+					else
+					{
+						actor->SetReturnInteger(actor->GetParameterInteger(0) * 10 + repeatCount);
+					}
+				});
+			vm->RegisterFunction("leave", [&](const ActorPointer& actor, void*) { actor->Rollback(0); });
+			vm->LoadProgram(std::shared_ptr<const void>(image, image->data()));
+
+			gTrace.clear();
+			mana::SetTraceHandler(&OnTrace);
+			for (int i = 0; i < 1000 && vm->Run(0.0); ++i)
+				;
+			mana::SetTraceHandler(nullptr);
+			CheckEqual(JoinTrace(mana::TraceLevel::Info),
+				"higher 8\npending 5 6 7\nmain 1 2\n"
+				"higher 8\nrepeat 142\nmain 1 2\n"
+				"inner 9\nmain 1 2\n",
+				"every action runs from its first instruction and keeps its variables");
+		}
+	}
+
 	//! ホストが割り込みをかけた場合も、繰り返し中の外部関数は再開を1回だけ知らされます
 	void TestResumeAfterInterrupt()
 	{
@@ -1182,6 +1255,7 @@ int main()
 	TestNativeFunctionBinding();
 	TestDelaySeconds();
 	TestInterruptInNativeFunction();
+	TestNestedRunInNativeFunction();
 	TestResumeAfterInterrupt();
 	TestCallExclusiveDelay();
 	TestIndependentActorStartup();

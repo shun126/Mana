@@ -192,7 +192,11 @@ namespace mana
 
 			/**
 			 * Hide the caller while the actor runs other instructions, for example in SyncCall().
+			 * Those instructions consume Repeat and Suspend of the caller when they return to it,
+			 * so both are restored afterwards.
 			 * SyncCall() などでアクターが別の命令を実行する間、呼び出し元を隠します。
+			 * それらの命令は、呼び出し元へ戻るときに Repeat と Suspend を消費するので、
+			 * 終了後に両方を元へ戻します。
 			 */
 			NativeCallScope(Actor& actor, std::nullptr_t);
 
@@ -224,6 +228,18 @@ namespace mana
 			 * 元に戻すスコープです。
 			 */
 			const NativeCallScope* const mPrevious;
+
+			/**
+			 * Whether to restore Repeat of the hidden caller.
+			 * 隠した呼び出し元の Repeat を元へ戻すかを示します。
+			 */
+			bool mRestoreRepeat = false;
+
+			/**
+			 * Whether to restore Suspend of the hidden caller.
+			 * 隠した呼び出し元の Suspend を元へ戻すかを示します。
+			 */
+			bool mRestoreSuspend = false;
 		};
 
 		/**

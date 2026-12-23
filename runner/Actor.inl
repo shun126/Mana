@@ -698,12 +698,33 @@ namespace mana
 		, mActor(actor)
 		, mPrevious(actor.mNativeCall)
 	{
+		if (mPrevious)
+		{
+			const auto caller = mActor.mInterrupts.find(mPrevious->mPriority);
+			if (caller != mActor.mInterrupts.end())
+			{
+				mRestoreRepeat = caller->second.mFlag.test(static_cast<uint8_t>(Interrupt::Flag::Repeat));
+				mRestoreSuspend = caller->second.mFlag.test(static_cast<uint8_t>(Interrupt::Flag::Suspend));
+			}
+		}
 		mActor.mNativeCall = nullptr;
 	}
 
 	inline Actor::NativeCallScope::~NativeCallScope()
 	{
 		mActor.mNativeCall = mPrevious;
+
+		if (mRestoreRepeat || mRestoreSuspend)
+		{
+			const auto caller = mActor.mInterrupts.find(mPrevious->mPriority);
+			if (caller != mActor.mInterrupts.end())
+			{
+				if (mRestoreRepeat)
+					caller->second.mFlag.set(static_cast<uint8_t>(Interrupt::Flag::Repeat));
+				if (mRestoreSuspend)
+					caller->second.mFlag.set(static_cast<uint8_t>(Interrupt::Flag::Suspend));
+			}
+		}
 	}
 
 	inline int32_t Actor::GetCommandPriority() const
@@ -1590,7 +1611,10 @@ namespace mana
 
 		if (self.IsRunning())
 		{
-			if (!self.IsCommandRepeat())
+			// 外部関数が Rollback した場合、呼び出し元のアクションは終了し、スタックも戻っています
+			const bool callerIsActive = self.mInterrupts.find(lastInterruptPriority) != self.mInterrupts.end();
+
+			if (callerIsActive && !self.IsCommandRepeat())
 			{
 				const auto bHasReturnValue = self.HasReturnValue(lastPc);
 				const auto nSizeOfArguments = self.GetArgumentSize(lastPc);
@@ -1646,6 +1670,15 @@ namespace mana
 					for (auto iterator = self.mInterrupts.upper_bound(lastInterruptPriority); iterator != self.mInterrupts.end(); ++iterator)
 						iterator->second.mStackPointer = self.mStack.GetSize();
 				}
+			}
+
+			// 切り替わった先のアクションは、まだ現在の命令を実行していないので、読み飛ばさないようにします
+			// 外部関数の中の SyncCall が、予約された割り込みの Repeat を消費している事があります
+			if (self.mInterruptPriority != lastInterruptPriority)
+			{
+				const auto activeIterator = self.mInterrupts.find(self.mInterruptPriority);
+				if (activeIterator != self.mInterrupts.end())
+					activeIterator->second.mFlag.set(static_cast<uint8_t>(Interrupt::Flag::Repeat));
 			}
 
 			// 再開した事を知らせるのは、再開後の最初の呼び出しだけです
