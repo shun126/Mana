@@ -24,6 +24,7 @@ namespace mana
 	void LocalAddressResolver::OpenChain(JumpChainStatus status)
 	{
 		++mJumpChainTablePointer;
+		mJumpChainTable.resize(static_cast<size_t>(mJumpChainTablePointer) + 1);
 		mJumpChainTable[mJumpChainTablePointer].mStatus = status;
 		mJumpChainTable[mJumpChainTablePointer].mBreakChain = -1;
 		mJumpChainTable[mJumpChainTablePointer].mContinueChain = -1;
@@ -92,6 +93,7 @@ namespace mana
 	void LocalAddressResolver::OpenSwitchBlock(const std::shared_ptr<TypeDescriptor>& type)
 	{
 		++mJumpSwitchStackPointer;
+		mJumpSwitchStack.resize(static_cast<size_t>(mJumpSwitchStackPointer) + 1);
 		mJumpSwitchStack[mJumpSwitchStackPointer].mFirstEntry = mJumpSwitchEntryStack.size();
 		mJumpSwitchStack[mJumpSwitchStackPointer].mDefaultAddress = -1;
 		mJumpSwitchStack[mJumpSwitchStackPointer].mType = type;

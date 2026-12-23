@@ -10,7 +10,6 @@
 #include "CodeBuffer.h"
 #include "SyntaxNode.h"
 #include "TypeDescriptor.h"
-#include <array>
 #include <memory>
 #include <vector>
 
@@ -87,9 +86,6 @@ namespace mana
 		std::shared_ptr<CodeBuffer> mCodeBuffer;
 		std::shared_ptr<CodeGenerator> mCodeGenerator;
 
-		static constexpr size_t JumpChainTableSize = 20;		//!< ジャンプチェインテーブルサイズ
-		static constexpr size_t JumpSwitchStackSize = 256;		//!< switchの最大ネストレベル
-
 		//! ジャンプチェインテーブル
 		struct JumpChainTable
 		{
@@ -98,7 +94,9 @@ namespace mana
 			int32_t mContinueChain;				/*!< continueチェインの位置 */
 			int32_t mStartAddress;				/*!< ブロック開始位置 */
 		};
-		std::array<JumpChainTable, JumpChainTableSize> mJumpChainTable;
+
+		//! ジャンプチェインテーブル。位置0はブロックの外を表すので使いません
+		std::vector<JumpChainTable> mJumpChainTable;
 		int32_t mJumpChainTablePointer;			/*!< JumpChainTable の位置 */
 
 		/*! switchブロック内のエントリー */
@@ -118,7 +116,9 @@ namespace mana
 			std::shared_ptr<TypeDescriptor> mType;	//!< TypeDescriptor
 			int32_t mDefaultAddress;				//!< defaultへのアドレス
 		};
-		std::array<JumpSwitchStack, JumpSwitchStackSize> mJumpSwitchStack;
+
+		//! switchブロックスタック。位置0はブロックの外を表すので使いません
+		std::vector<JumpSwitchStack> mJumpSwitchStack;
 
 		//! switchブロックスタックポインター */
 		int32_t mJumpSwitchStackPointer;
