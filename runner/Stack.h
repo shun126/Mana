@@ -138,7 +138,6 @@ namespace mana
 			void* mVoidPointer;
 			int_t mInteger;
 			float_t mFloat;
-			bool mBool;
 
 			explicit operator Actor*() const { return mActorPointer; }
 			explicit operator const char*() const { return mStringPointer; }
@@ -147,7 +146,7 @@ namespace mana
 			explicit operator int64_t() const { return static_cast<int64_t>(mInteger); }
 			explicit operator float() const { return static_cast<float>(mFloat); }
 			explicit operator double() const { return static_cast<double>(mFloat); }
-			explicit operator bool() const { return mBool; }
+			explicit operator bool() const { return mInteger != 0; }
 
 			void Set(Actor* actorPointer) { mActorPointer = actorPointer; }
 			void Set(const char* stringPointer) { mStringPointer = stringPointer; }
@@ -156,7 +155,14 @@ namespace mana
 			void Set(const int64_t value) { mInteger = static_cast<int_t>(value); }
 			void Set(const float value) { mFloat = static_cast<float_t>(value); }
 			void Set(const double value) { mFloat = static_cast<float_t>(value); }
-			void Set(bool const value) { mBool = value; }
+
+			/**
+			 * Store a bool as the integer 0 or 1. Branches read the slot as an integer, so writing
+			 * only one byte would leave the upper bytes of the previous value in the result.
+			 * bool を整数の 0 か 1 として格納します。分岐命令はスロットを整数として読むため、
+			 * 1バイトだけ書き込むと、以前の値の上位バイトが結果に残ります。
+			 */
+			void Set(bool const value) { mInteger = value ? 1 : 0; }
 		};
 		//! 1スロットのバイト数
 		static constexpr address_t SlotSize = static_cast<address_t>(sizeof(Buffer));

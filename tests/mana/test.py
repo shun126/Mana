@@ -121,6 +121,25 @@ success('TestActor01.mn',
 	'TestActor2::talk\n')
 success('TestActorMemberVariable.mn', 'door opened: 1 count: 1\n')
 success('TestBool01.mn', 'success\n')
+success('TestCompare.mn',
+	'255 300: 110001\n'
+	'300 255: 001101\n'
+	'256 256: 010110\n'
+	'300 300: 010110\n'
+	'65536 65536: 010110\n'
+	'65536 1: 001101\n'
+	'-1 -1: 010110\n'
+	'-300 300: 110001\n'
+	'300 -300: 001101\n'
+	'0 0: 010110\n'
+	'010110\n'
+	'110001\n'
+	'001101\n'
+	'010110\n'
+	'if: ok\n'
+	'logical: 010\n'
+	'for: 300\n'
+	'while: 1000\n')
 fail('TestConstDeclInvalidAssign.mn', 'cannot assign to const')
 fail('TestConstDeclInvalidCall.mn', 'constant expression')
 fail('TestConstDeclInvalidDefine.mn', 'syntax error')
