@@ -1356,7 +1356,7 @@ DO_RECURSIVE:
 		case SyntaxNode::Id::ExpressionIf:
 			// 三項演算子
 		{
-			ConditionCore(node->GetNextNode());
+			ConditionCore(node->GetBodyNode());
 			const int32_t pc1 = mCodeBuffer->AddOpecodeAndOperand(IntermediateLanguage::BranchEqual);
 			GenerateCode(node->GetLeftNode(), enableLoad);
 			const int32_t pc2 = mCodeBuffer->AddOpecodeAndOperand(IntermediateLanguage::Branch);

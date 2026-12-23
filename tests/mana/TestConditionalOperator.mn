@@ -1,0 +1,98 @@
+/*
+ *  mana (script)
+ */
+
+struct Pair
+{
+    int x;
+    int y;
+}
+
+int gCondition = 1;
+int gSelected = gCondition ? 30 : 40;
+
+Pair makePair(int x)
+{
+    Pair pair;
+    pair.x = x;
+    return pair;
+}
+
+int trace(string name, int value)
+{
+    print("%s ", name);
+    return value;
+}
+
+int select(int condition)
+{
+    return condition ? 10 : 20;
+}
+
+string describe(int count)
+{
+    return count > 1 ? "many" : count == 1 ? "one" : "none";
+}
+
+float half(float value)
+{
+    return value / 2.0;
+}
+
+actor Guide
+{
+    action talk()
+    {
+        print("guide\n");
+    }
+}
+
+actor Keeper
+{
+    action talk()
+    {
+        print("keeper\n");
+    }
+}
+
+actor TestConditionalOperator
+{
+    action main()
+    {
+        print("int: %d %d\n", select(1), select(0));
+        print("global: %d\n", gSelected);
+        print("nested: %s %s %s\n", describe(5), describe(1), describe(0));
+
+        int value = 5;
+        print("inside: %d\n", 100 + (value < 0 ? 1 : 2) * 10);
+        print("logical: %d\n", value > 3 && value < 9 ? 1 : 0);
+
+        bool flag = value == 5 ? true : false;
+        print("bool: %d\n", flag);
+
+        // 整数と実数を混ぜると、実数になります
+        print("float: %f %f\n", flag ? 1.5 : 2.5, flag ? 1 : 2.5);
+        print("argument: %f\n", half(flag ? 3 : 2.5));
+        int rounded = flag ? 7.9 : 1;
+        print("rounded: %d\n", rounded);
+
+        Pair first;
+        Pair second;
+        first.x = 1;
+        second.x = 2;
+        Pair selected;
+        selected = flag ? first : second;
+        print("struct: %d ", selected.x);
+        selected = flag ? makePair(3) : makePair(4);
+        print("%d\n", selected.x);
+
+        // 選ばれなかった側は評価しません
+        int result = flag ? trace("left", 1) : trace("right", 2);
+        print("%d\n", result);
+        result = !flag ? trace("left", 1) : trace("right", 2);
+        print("%d\n", result);
+
+        await(1, (flag ? Guide : Keeper)->talk());
+        await(1, (!flag ? Guide : Keeper)->talk());
+    }
+}
