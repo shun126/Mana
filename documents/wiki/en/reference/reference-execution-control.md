@@ -113,7 +113,20 @@ lock
 }
 ```
 
-The current compiler generates a `NonPreEmptive` instruction at the start of a `lock` and a `PreEmptive` instruction at its end. In the current VM, these turn on and off the `Synchronized` flag in the current Priority execution state.
+A `break` or `continue` in a `lock` applies to the loop or `switch` that contains the `lock`. Without such a statement, it is an error.
+
+```mana
+while (true)
+{
+    lock
+    {
+        if (finished)
+            break; // Leaves the while loop.
+    }
+}
+```
+
+The current compiler generates a `NonPreEmptive` instruction at the start of a `lock` and a `PreEmptive` instruction at its end and before a `break` or `continue` that leaves it. In the current VM, these turn on and off the `Synchronized` flag in the current Priority execution state.
 
 Importantly, the current `Actor::Request` implementation does not refer to this `Synchronized` flag directly when deciding whether to accept a Request or whether a Priority interrupts.
 

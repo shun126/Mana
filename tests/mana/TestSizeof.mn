@@ -1,0 +1,55 @@
+/*
+ *  mana (script)
+ */
+
+// sizeof は、型のサイズをバイト単位で表す定数式です
+
+struct Position
+{
+    int x;
+    int y;
+    float z;
+}
+
+namespace Game
+{
+    struct Item
+    {
+        Position position;
+        short counts[4];
+    }
+
+    const int kItemSize = sizeof(Item);
+}
+
+const int kPositionSize = sizeof(Position);
+const int kElementCount = sizeof(Position) / sizeof(int);
+int gTotal = sizeof(Position) * 2;
+
+actor TestSizeof
+{
+    action main()
+    {
+        int first = 1;
+        print("basic: %d %d %d %d %d\n", sizeof(char), sizeof(short), sizeof(bool), sizeof(int), sizeof(float));
+        print("struct: %d %d %d\n", sizeof(Position), sizeof(Game::Item), sizeof(vec3));
+
+        // 文字列とアクターのサイズは、実行環境のポインタのサイズと同じです
+        print("pointer: %d\n", sizeof(string) == sizeof(Actor));
+
+        const int kLocal = sizeof(short);
+        print("constant: %d %d %d %d %d\n", kPositionSize, kElementCount, Game::kItemSize, kLocal, gTotal);
+
+        int values[kElementCount];
+        values[2] = 7;
+        print("array: %d\n", values[2]);
+        print("float: %f\n", 1.5 * sizeof(int));
+
+        switch (12)
+        {
+        case sizeof(Position):
+            print("case: ok\n");
+        }
+        print("locals: %d\n", first);
+    }
+}

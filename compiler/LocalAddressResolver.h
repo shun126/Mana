@@ -35,6 +35,16 @@ namespace mana
 			Lock,
 		};
 
+		/**
+		 * Kind of a jump out of a block.
+		 * ブロックから抜けるジャンプの種類です。
+		 */
+		enum class JumpKind : uint8_t
+		{
+			Break,
+			Continue,
+		};
+
 	public:
 		explicit LocalAddressResolver(const std::shared_ptr<CodeBuffer>& codeBuffer);
 		~LocalAddressResolver() = default;
@@ -47,6 +57,14 @@ namespace mana
 
 		//! continueの設定
 		int32_t Continue(const int32_t newPc);
+
+		/**
+		 * Whether a break or continue at the current position leaves a lock block. The lock has to be
+		 * released before the jump in this case.
+		 * 現在の位置の break または continue が、lock ブロックから抜けるか判定します。
+		 * 抜ける場合は、ジャンプの前にロックを解除する必要があります。
+		 */
+		[[nodiscard]] bool IsLeavingLock(const JumpKind kind) const;
 
 		//! continueジャンプブロックの終了
 		void CloseContinueOnly();
@@ -93,6 +111,15 @@ namespace mana
 		 * 現在のswitchの値をスタックから取り除きます。
 		 */
 		void RemoveSwitchValue();
+
+		/**
+		 * Find the block that a break or continue at the current position belongs to.
+		 * A lock block is not a target of either, and a switch block is not a target of continue.
+		 * 現在の位置の break または continue が対象とするブロックを検索します。
+		 * lock ブロックはどちらの対象にもならず、switch ブロックは continue の対象になりません。
+		 * @return	Index in the jump chain table, or 0 if there is none / ジャンプチェインテーブルの位置。無ければ 0
+		 */
+		int32_t FindJumpTarget(const JumpKind kind) const;
 
 		/**
 		 * Get the innermost lock block that contains the current position.

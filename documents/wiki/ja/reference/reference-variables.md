@@ -135,9 +135,12 @@ int grid[4][8];
 
 ```mana
 values[index]
+grid[row][column]
 ```
 
-実行時に決まる添字が配列範囲外になった場合、現行VMは `ScriptError` としてその Actor を停止し、範囲外アクセスを続行しません。
+多次元配列は、行の配列です。`values = grid[row];` のように、1行を同じ要素数の配列へ代入できます。
+
+実行時に決まる添字が、その次元の範囲外になった場合、現行VMは `ScriptError` としてその Actor を停止し、範囲外アクセスを続行しません。
 
 ## `allocate` と `static`
 

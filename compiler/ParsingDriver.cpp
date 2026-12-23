@@ -1017,7 +1017,7 @@ std::shared_ptr<SyntaxNode> ParsingDriver::CreateAwait(const std::shared_ptr<Syn
 	std::shared_ptr<SyntaxNode> ParsingDriver::CreateSizeOf(const std::shared_ptr<SyntaxNode>& variableType)
 	{
 		std::shared_ptr<SyntaxNode> node = std::make_shared<SyntaxNode>(SyntaxNode::Id::Sizeof);
-		node->SetRightNode(variableType);
+		node->SetLeftNode(variableType);
 		return node;
 	}
 

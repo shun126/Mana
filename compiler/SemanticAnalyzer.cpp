@@ -98,7 +98,7 @@ namespace mana
 		if (node == nullptr)
 			return nullptr;
 
-		MANA_ASSERT(node->GetLeftNode() == nullptr);
+		// 左ノードは、多次元配列の内側の要素数です
 		MANA_ASSERT(node->GetRightNode() == nullptr);
 
 		if (!node->GetString().empty())
@@ -277,6 +277,24 @@ namespace mana
 		return mSymbolFactory->Lookup(name);
 	}
 
+	bool SemanticAnalyzer::ResolveSizeof(const std::shared_ptr<SyntaxNode>& node)
+	{
+		MANA_ASSERT(node && node->Is(SyntaxNode::Id::Sizeof) && node->GetLeftNode());
+
+		node->Set(GetTypeDescriptorFactory()->Get(TypeDescriptor::Id::Int));
+
+		const std::shared_ptr<TypeDescriptor>& type = node->GetLeftNode()->GetTypeDescriptor();
+		if (type == nullptr || type->Is(TypeDescriptor::Id::Void) || type->Is(TypeDescriptor::Id::Incomplete))
+		{
+			CompileError("sizeof requires a type that has a size");
+			node->Set(static_cast<int_t>(0));
+			return false;
+		}
+
+		node->Set(static_cast<int_t>(type->GetMemorySize()));
+		return true;
+	}
+
 	bool SemanticAnalyzer::EvaluateConstExpression(const std::shared_ptr<SyntaxNode>& node, ConstValue& value)
 	{
 		if (node == nullptr)
@@ -377,6 +395,12 @@ namespace mana
 				return false;
 			}
 		}
+
+		case SyntaxNode::Id::Sizeof:
+			if (!ResolveSizeof(node))
+				return false;
+			setIntegralResult(node->GetInt());
+			return true;
 
 		case SyntaxNode::Id::Neg:
 		{

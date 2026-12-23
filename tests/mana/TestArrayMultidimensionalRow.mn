@@ -1,0 +1,15 @@
+/*
+ *  mana (script)
+ */
+
+// 要素数が異なる行は代入できません
+
+actor TestArrayMultidimensionalRow
+{
+    action main()
+    {
+        int grid[2][3];
+        int row[2];
+        row = grid[0];
+    }
+}

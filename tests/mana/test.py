@@ -121,6 +121,19 @@ success('TestActor01.mn',
 	'TestActor2::talk\n')
 success('TestActorMemberVariable.mn', 'door opened: 1 count: 1\n')
 success('TestBool01.mn', 'success\n')
+success('TestArrayMultidimensional.mn',
+	'global: 0 3 10 23\n'
+	'cube: 3 20 100 123\n'
+	'static: 2.500000\n'
+	'argument: 20\n'
+	'row: 3 4 10\n'
+	'copy: 40 10 3\n'
+	'struct: 3 9 1 0\n'
+	'string: deep\n'
+	'actor: ok\n'
+	'locals: 1\n')
+fail('TestArrayMultidimensionalRange.mn', 'subscript range over')
+fail('TestArrayMultidimensionalRow.mn', 'array size unmatched')
 success('TestCompare.mn',
 	'255 300: 110001\n'
 	'300 255: 001101\n'
@@ -216,6 +229,16 @@ success('TestNamespaceScope.mn',
 	'locals: 1\n')
 fail('TestNamespaceScopeAmbiguous.mn', "ambiguous symbol reference 'gValue': A::gValue, B::gValue")
 fail('TestNamespaceScopeHidden.mn', "incomplete type name 'gValue'")
+success('TestSizeof.mn',
+	'basic: 1 2 1 4 4\n'
+	'struct: 12 20 12\n'
+	'pointer: 1\n'
+	'constant: 12 3 20 2 24\n'
+	'array: 7\n'
+	'float: 6.000000\n'
+	'case: ok\n'
+	'locals: 1\n')
+fail('TestSizeofVoid.mn', 'sizeof requires a type that has a size')
 success('TestStatement.mn')
 success('TestStatementDo.mn')
 success('TestStatementFor.mn')
@@ -234,6 +257,13 @@ fail('TestStatementGotoDuplicate.mn', "label 'Again' already defined")
 fail('TestStatementGotoLock.mn', "goto 'Out' cannot enter or leave a lock block")
 fail('TestStatementGotoUndefined.mn', "label 'Missing' used but not defined")
 success('TestStatementIf.mn')
+success('TestStatementLock.mn',
+	'continue: 0 2 3 count 4\n'
+	'break: 3\n'
+	'switch: default 0 two 2 default 3\n'
+	'nested: 6\n'
+	'locals: 1\n')
+fail('TestStatementLockBreak.mn', 'illegal use of break statement')
 success('TestStatementLoop.mn')
 success('TestStatementSwitch.mn')
 success('TestStatementSwitchFlow.mn',

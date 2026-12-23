@@ -1,0 +1,85 @@
+/*
+ *  mana (script)
+ */
+
+// lock の中の break と continue は、lock を囲むループや switch に効きます
+
+int gCount;
+
+actor TestStatementLock
+{
+    action main()
+    {
+        int first = 1;
+
+        print("continue:");
+        for (int i = 0; i < 4; ++i)
+        {
+            lock
+            {
+                gCount = gCount + 1;
+                if (i == 1)
+                    continue;
+            }
+            print(" %d", i);
+        }
+        print(" count %d\n", gCount);
+
+        gCount = 0;
+        while (true)
+        {
+            lock
+            {
+                gCount = gCount + 1;
+                if (gCount == 3)
+                    break;
+            }
+        }
+        print("break: %d\n", gCount);
+
+        print("switch:");
+        for (int i = 0; i < 4; ++i)
+        {
+            switch (i)
+            {
+            case 1:
+                lock
+                    continue;
+            case 2:
+                lock
+                {
+                    print(" two");
+                    break;
+                }
+                print(" must not run");
+            default:
+                print(" default");
+            }
+            print(" %d", i);
+        }
+        print("\n");
+
+        // 入れ子の lock と、lock の中のループです
+        gCount = 0;
+        do
+        {
+            lock
+            {
+                for (int i = 0; i < 5; ++i)
+                {
+                    if (i == 2)
+                        break;
+                    gCount = gCount + 1;
+                }
+                lock
+                {
+                    if (gCount >= 6)
+                        break;
+                }
+            }
+        }
+        while (true);
+        print("nested: %d\n", gCount);
+        print("locals: %d\n", first);
+    }
+}

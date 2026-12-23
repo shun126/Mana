@@ -206,6 +206,11 @@ namespace mana
 			if (resolved != node->GetString())
 				node->Set(resolved);
 		}
+		else if (node->Is(SyntaxNode::Id::Sizeof))
+		{
+			ResolveTypeDescriptionScoped(node->GetLeftNode());
+			return;
+		}
 
 		ResolveConstExpressionSymbols(node->GetLeftNode());
 		ResolveConstExpressionSymbols(node->GetRightNode());
@@ -1566,6 +1571,7 @@ DO_RECURSIVE:
 
 		case SyntaxNode::Id::Sizeof:
 			PostResolverResolve(node->GetLeftNode());
+			ResolveSizeof(node);
 			MANA_ASSERT(node->GetRightNode() == nullptr);
 			MANA_ASSERT(node->GetBodyNode() == nullptr);
 			break;

@@ -392,6 +392,11 @@ namespace mana
 			if (resolved != node->GetString())
 				node->Set(resolved);
 		}
+		else if (node->Is(SyntaxNode::Id::Sizeof))
+		{
+			ResolveTypeDescriptionScoped(node->GetLeftNode());
+			return;
+		}
 
 		ResolveConstExpressionSymbols(node->GetLeftNode());
 		ResolveConstExpressionSymbols(node->GetRightNode());

@@ -106,6 +106,14 @@ sizeof(Position)
 
 It is not syntax that accepts an arbitrary expression.
 
+The result is the size of the type in bytes, as an `int`. It is a constant expression, so it can also be used for a `const`, and through it for the size of an array.
+
+```mana
+const int kPositionSize = sizeof(Position);
+```
+
+The sizes of `string` and `Actor` depend on the environment, because they are the size of a pointer. `void` has no size and is an error.
+
 ## The Action reference operator `->`
 
 `->` is a Mana-specific operator for referring to an Actor's Action.

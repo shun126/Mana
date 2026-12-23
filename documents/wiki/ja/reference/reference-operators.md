@@ -106,6 +106,14 @@ sizeof(Position)
 
 任意の式を渡す構文ではありません。
 
+結果は、型のサイズをバイト単位で表す `int` です。定数式なので、`const` の初期値や、それを通じて配列サイズにも使えます。
+
+```mana
+const int kPositionSize = sizeof(Position);
+```
+
+`string` と `Actor` のサイズはポインタのサイズなので、実行環境によって変わります。`void` はサイズを持たないため、エラーになります。
+
 ## Action 参照演算子 `->`
 
 `->` は Actor の Action を参照するための Mana 固有の演算子です。

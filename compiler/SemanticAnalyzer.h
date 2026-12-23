@@ -126,6 +126,15 @@ namespace mana
 
 		[[nodiscard]] std::shared_ptr<Symbol> Lookup(const std::string_view name) const;
 		bool EvaluateConstExpression(const std::shared_ptr<SyntaxNode>& node, ConstValue& value);
+
+		/**
+		 * Give a sizeof node its value. The type in the left node must have been resolved.
+		 * sizeofノードに値を設定します。左ノードの型は解決済みである必要があります。
+		 * @param	node	sizeof node / sizeofノード
+		 * @return	False if the type has no size / 型がサイズを持たない場合は false
+		 */
+		bool ResolveSizeof(const std::shared_ptr<SyntaxNode>& node);
+
 		bool IsConstTypeCompatible(const std::shared_ptr<TypeDescriptor>& declaredType, const std::shared_ptr<TypeDescriptor>& expressionType) const;
 		std::shared_ptr<Symbol> CreateConstSymbol(const std::string_view name, const std::shared_ptr<TypeDescriptor>& declaredType, const ConstValue& value);
 
