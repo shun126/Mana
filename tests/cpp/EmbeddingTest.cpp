@@ -532,6 +532,30 @@ actor Root { action main() { report(1); Sound::report(2); Sound::play(); Game::E
 		CheckEqual(ScriptOutputOnly(RunProgram(result.mProgramImage)), "0 199 1000 1199 -1\n", "every label is reached");
 	}
 
+	//! 20段より深い入れ子でも、break と continue の対象を区別します
+	//! コンパイラは再帰で処理するので、スタックが1MBの環境のためにブロックを使わずに入れ子にします
+	void TestDeeplyNestedStatements()
+	{
+		BeginCase("DeeplyNestedStatements");
+		constexpr int depth = 20;
+		std::string source = "actor Root { action main() { int count = 0; int skipped = 0;\n";
+		for (int i = 0; i < depth; ++i)
+			source += "do ";
+		source += "for (int j = 0; j < 4; ++j) { count = count + 1; switch (j) { case 1: break; case 2: continue; } skipped = skipped + 1; }\n";
+		for (int i = 0; i < depth; ++i)
+			source += " while (false);";
+		source += "\nprint(\"%d %d\\n\", count, skipped); } }\n";
+
+		const auto result = CompileSource({ { "main.mn", source } }, "main.mn");
+		Check(result.mSucceeded, "source should compile");
+		if (!result.mSucceeded)
+		{
+			std::printf("%s", DiagnosticsToString(result).c_str());
+			return;
+		}
+		CheckEqual(ScriptOutputOnly(RunProgram(result.mProgramImage)), "4 3\n", "break and continue leave the right statement");
+	}
+
 	////////////////////////////////////////////////////////////////////////////////
 	// 出力の差し替え
 
@@ -1637,6 +1661,7 @@ int main()
 	TestDiagnosticHandlerThrowIsContained();
 	TestLineEndingsAreNormalised();
 	TestSwitchWithManyLabels();
+	TestDeeplyNestedStatements();
 	TestTraceHandlerReceivesLevels();
 	TestFaultDoesNotEndProcess();
 	TestScriptErrorHaltsOnlyThatActor();
