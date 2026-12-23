@@ -693,7 +693,9 @@ TODO:
 		const std::shared_ptr<Symbol>& functionSymbolEntry = node->GetSymbol();
 		const std::shared_ptr<TypeDescriptor>& functionTypeDescriptor = node->GetTypeDescriptor();
 
-		OpenBlock(isAction);
+		// 関数は入れ子にならないので、フレームのサイズは必ず数え直します。
+		// Struct の中では外側のブロックが開いている為、直前のメンバー関数のサイズが残っています。
+		OpenBlock(true);
 
 		if (!isAction)
 		{

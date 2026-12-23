@@ -7,6 +7,7 @@
 
 #pragma once
 #include "Buffer.h"
+#include "FrameBuffer.h"
 #include "Event.h"
 #include "Stack.h"
 
@@ -161,7 +162,11 @@ namespace mana
 
 		std::weak_ptr<VM> mVM;
 		std::unordered_map <std::string_view, uint32_t> mActions;
-		Buffer mFrame;
+		/**
+		 * Frames of the running functions and actions. Addresses stay valid while a frame is alive.
+		 * 実行中の関数とアクションのフレームです。フレームの生存中はアドレスが変わりません。
+		 */
+		FrameBuffer mFrame;
 		Stack mStack;
 		std::map<int32_t, Interrupt> mInterrupts;
 		ReturnValue mReturnValue;
