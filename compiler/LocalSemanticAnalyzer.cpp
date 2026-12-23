@@ -1096,6 +1096,11 @@ DO_RECURSIVE:
 						CompileError("actor comparisons are limited to == and !=");
 						break;
 					}
+					if (t1 == TypeDescriptor::Id::Struct || t2 == TypeDescriptor::Id::Struct)
+					{
+						CompileError("struct comparisons are limited to == and !=");
+						break;
+					}
 					AutoCast(node);
 					TypeDescriptor::Compatible(node->GetLeftNode()->GetTypeDescriptor(), node->GetRightNode()->GetTypeDescriptor());
 					switch (t1)
@@ -1109,9 +1114,6 @@ DO_RECURSIVE:
 						break;
 					case TypeDescriptor::Id::Float:
 						node->Set(IntermediateLanguage::CompareGreaterEqualFloat);
-						break;
-					case TypeDescriptor::Id::Struct:
-						node->Set(IntermediateLanguage::CompareGreaterEqualData);
 						break;
 					default:
 						MANA_BUG("illegal data GetTypeDescriptor()");
@@ -1134,6 +1136,11 @@ DO_RECURSIVE:
 						CompileError("actor comparisons are limited to == and !=");
 						break;
 					}
+					if (t1 == TypeDescriptor::Id::Struct || t2 == TypeDescriptor::Id::Struct)
+					{
+						CompileError("struct comparisons are limited to == and !=");
+						break;
+					}
 					AutoCast(node);
 					TypeDescriptor::Compatible(node->GetLeftNode()->GetTypeDescriptor(), node->GetRightNode()->GetTypeDescriptor());
 					switch (t1)
@@ -1147,9 +1154,6 @@ DO_RECURSIVE:
 						break;
 					case TypeDescriptor::Id::Float:
 						node->Set(IntermediateLanguage::CompareGreaterFloat);
-						break;
-					case TypeDescriptor::Id::Struct:
-						node->Set(IntermediateLanguage::CompareGreaterData);
 						break;
 					default:
 						MANA_BUG("illegal data GetTypeDescriptor()");
@@ -1172,6 +1176,11 @@ DO_RECURSIVE:
 						CompileError("actor comparisons are limited to == and !=");
 						break;
 					}
+					if (t1 == TypeDescriptor::Id::Struct || t2 == TypeDescriptor::Id::Struct)
+					{
+						CompileError("struct comparisons are limited to == and !=");
+						break;
+					}
 					AutoCast(node);
 					TypeDescriptor::Compatible(node->GetLeftNode()->GetTypeDescriptor(), node->GetRightNode()->GetTypeDescriptor());
 					switch (t1)
@@ -1185,9 +1194,6 @@ DO_RECURSIVE:
 						break;
 					case TypeDescriptor::Id::Float:
 						node->Set(IntermediateLanguage::CompareLessEqualFloat);
-						break;
-					case TypeDescriptor::Id::Struct:
-						node->Set(IntermediateLanguage::CompareLessEqualData);
 						break;
 					default:
 						MANA_BUG("illegal data GetTypeDescriptor()");
@@ -1210,6 +1216,11 @@ DO_RECURSIVE:
 						CompileError("actor comparisons are limited to == and !=");
 						break;
 					}
+					if (t1 == TypeDescriptor::Id::Struct || t2 == TypeDescriptor::Id::Struct)
+					{
+						CompileError("struct comparisons are limited to == and !=");
+						break;
+					}
 					AutoCast(node);
 					TypeDescriptor::Compatible(node->GetLeftNode()->GetTypeDescriptor(), node->GetRightNode()->GetTypeDescriptor());
 					switch (t1)
@@ -1223,9 +1234,6 @@ DO_RECURSIVE:
 						break;
 					case TypeDescriptor::Id::Float:
 						node->Set(IntermediateLanguage::CompareLessFloat);
-						break;
-					case TypeDescriptor::Id::Struct:
-						node->Set(IntermediateLanguage::CompareLessData);
 						break;
 					default:
 						MANA_BUG("illegal data GetTypeDescriptor()");

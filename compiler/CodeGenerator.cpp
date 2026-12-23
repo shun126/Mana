@@ -10,7 +10,10 @@
 #include "IntermediateLanguage.h"
 #include "Symbol.h"
 #include "TypeDescriptor.h"
+#include "../runner/common/DataLayout.h"
+#include <algorithm>
 #include <ostream>
+#include <string>
 #include <vector>
 
 namespace mana
@@ -575,6 +578,100 @@ ARGUMENT_COMPLETE:
 			//CompileError("illegal type of expression in statement");
 			MANA_BUG("illegal type of expression");
 		}
+	}
+
+	/**
+	 * Append one code of DataLayout for every element of a type, including padding.
+	 * 型の要素ごとに DataLayout の記号を1つずつ追加します。詰め物も含みます。
+	 */
+	void CodeGenerator::AppendDataLayout(std::string& codes, const std::shared_ptr<TypeDescriptor>& type)
+	{
+		switch (type->GetId())
+		{
+		case TypeDescriptor::Id::Char:
+		case TypeDescriptor::Id::Bool:
+			codes += DataLayout::Int8;
+			break;
+
+		case TypeDescriptor::Id::Short:
+			codes += DataLayout::Int16;
+			break;
+
+		case TypeDescriptor::Id::Int:
+			codes += DataLayout::Int;
+			break;
+
+		case TypeDescriptor::Id::Float:
+			codes += DataLayout::Float;
+			break;
+
+		case TypeDescriptor::Id::Actor:
+			codes += DataLayout::Pointer;
+			break;
+
+		case TypeDescriptor::Id::Reference:
+			codes += DataLayout::String;
+			break;
+
+		case TypeDescriptor::Id::Array:
+			for (address_t i = 0; i < type->GetArraySize(); ++i)
+				AppendDataLayout(codes, type->GetComponent());
+			break;
+
+		case TypeDescriptor::Id::Struct:
+			{
+				// シンボルは宣言と逆順に連なっているので、アドレス順に並べます
+				std::vector<std::shared_ptr<Symbol>> members;
+				for (std::shared_ptr<Symbol> symbol = type->GetSymbolEntry(); symbol; symbol = symbol->GetNext())
+				{
+					if (symbol->GetClassTypeId() == Symbol::ClassTypeId::ActorVariable)
+						members.push_back(symbol);
+				}
+				std::sort(members.begin(), members.end(), [](const std::shared_ptr<Symbol>& left, const std::shared_ptr<Symbol>& right)
+					{
+						return left->GetAddress() < right->GetAddress();
+					}
+				);
+
+				address_t offset = 0;
+				for (const auto& member : members)
+				{
+					const address_t address = static_cast<address_t>(member->GetAddress());
+					codes.append(address - offset, DataLayout::Padding);
+					AppendDataLayout(codes, member->GetTypeDescriptor());
+					offset = address + member->GetTypeDescriptor()->GetMemorySize();
+				}
+				codes.append(type->GetMemorySize() - offset, DataLayout::Padding);
+			}
+			break;
+
+		default:
+			CompileError("illegal type of member in struct comparison");
+			break;
+		}
+	}
+
+	void CodeGenerator::AddCompareData(const IntermediateLanguage code, const std::shared_ptr<TypeDescriptor>& type) const
+	{
+		MANA_ASSERT(code == IntermediateLanguage::CompareEqualData || code == IntermediateLanguage::CompareNotEqualData);
+		MANA_ASSERT(type && type->Is(TypeDescriptor::Id::Struct));
+
+		std::string codes;
+		AppendDataLayout(codes, type);
+
+		// 同じ記号の連続を、繰り返し回数にまとめます
+		std::string layout;
+		for (size_t begin = 0; begin < codes.size(); )
+		{
+			const size_t end = std::min(codes.find_first_not_of(codes[begin], begin), codes.size());
+			if (end - begin > 1)
+				layout += std::to_string(end - begin);
+			layout += codes[begin];
+			begin = end;
+		}
+		MANA_ASSERT(DataLayout::GetSize(layout.c_str()) == type->GetMemorySize());
+
+		mCodeBuffer->AddOpecodeAndOperand(code, mDataBuffer->Set(layout));
 	}
 
 	/**
@@ -1258,7 +1355,10 @@ DO_RECURSIVE:
 			GenerateCode(node->GetLeftNode(), enableLoad);
 			GenerateCode(node->GetRightNode(), enableLoad);
 			MANA_ASSERT(node->GetBodyNode() == nullptr);
-			mCodeBuffer->AddOpecode(node->GetOpecode());
+			if (node->GetOpecode() == IntermediateLanguage::CompareEqualData || node->GetOpecode() == IntermediateLanguage::CompareNotEqualData)
+				AddCompareData(node->GetOpecode(), node->GetLeftNode()->GetTypeDescriptor());
+			else
+				mCodeBuffer->AddOpecode(node->GetOpecode());
 			break;
 
 			///////////////////////////////////////////////////////////////////////

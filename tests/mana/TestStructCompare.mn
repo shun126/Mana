@@ -1,0 +1,163 @@
+/*
+ *  mana (script)
+ */
+
+// Struct の == と != は、メンバーごとに内容を比較します
+
+struct Pair
+{
+    int x;
+    int y;
+}
+
+// 詰め物が入る並びです
+struct Mixed
+{
+    bool flag;
+    float value;
+    Actor owner;
+    bool last;
+}
+
+struct Nested
+{
+    Pair pairs[2];
+    vec3 position;
+    Mixed mixed;
+}
+
+struct Named
+{
+    string name;
+    int id;
+}
+
+int gCalls;
+
+Pair makePair(int x, int y)
+{
+    Pair pair;
+    pair.x = x;
+    pair.y = y;
+    gCalls = gCalls + 1;
+    return pair;
+}
+
+string report(bool condition)
+{
+    if (condition)
+        return "yes";
+    return "no";
+}
+
+// 比較の後にスタックがずれると、呼び出し元の計算が壊れます
+int countEqual(Pair left, Pair right)
+{
+    int count = 0;
+    if (left == right)
+        count = count + 1;
+    if (left != right)
+        count = count + 10;
+    return count;
+}
+
+string select(Pair value)
+{
+    string result = "none";
+    switch (value)
+    {
+    case makePair(1, 2):
+        result = "first";
+        break;
+    case makePair(3, 4):
+        result = "second";
+        break;
+    }
+    return result;
+}
+
+string selectVector(vec3 value)
+{
+    string result = "none";
+    vec3 up;
+    up.y = 1.0;
+    switch (value)
+    {
+    case up:
+        result = "up";
+        break;
+    }
+    return result;
+}
+
+actor TestStructCompare
+{
+    action main()
+    {
+        Pair a;
+        Pair b;
+        a.x = 1000;
+        a.y = 2;
+        b = a;
+        print("pair: %s %s ", report(a == b), report(a != b));
+        b.y = 3;
+        print("%s %s\n", report(a == b), report(a != b));
+        print("result: %s\n", report(makePair(5, 6) == makePair(5, 6)));
+        print("stack: %d\n", 100 + countEqual(a, a) + countEqual(a, b));
+
+        vec3 v;
+        vec3 w;
+        v.x = 0.0;
+        w.x = -v.x;
+        print("vec3: %s ", report(v == w));
+        w.z = 0.5;
+        print("%s %s\n", report(v == w), report(v != w));
+
+        Mixed m;
+        Mixed n;
+        m.flag = true;
+        m.value = 1.5;
+        m.owner = self;
+        n.flag = true;
+        n.value = 1.5;
+        print("mixed: %s ", report(m == n));
+        n.owner = self;
+        print("%s ", report(m == n));
+        n.last = true;
+        print("%s\n", report(m == n));
+
+        Nested p;
+        Nested q;
+        p.pairs[1].y = 7;
+        p.mixed = m;
+        q = p;
+        print("nested: %s ", report(p == q));
+        q.pairs[1].y = 8;
+        print("%s\n", report(p == q));
+
+        Named s;
+        Named t;
+        s.name = "door";
+        t.name = "door";
+        print("string: %s ", report(s == t));
+        t.name = "gate";
+        print("%s\n", report(s == t));
+
+        print("switch: %s ", select(makePair(1, 2)));
+        print("%s ", select(makePair(3, 4)));
+        print("%s\n", select(makePair(1, 4)));
+        vec3 up;
+        up.y = 1.0;
+        print("switch vec3: %s ", selectVector(up));
+        print("%s\n", selectVector(v));
+
+        int i;
+        int equal = 0;
+        for (i = 0; i < 100; i++)
+        {
+            if (makePair(i, 0) == makePair(50, 0))
+                equal = equal + 1;
+        }
+        print("loop: %d\n", equal);
+    }
+}

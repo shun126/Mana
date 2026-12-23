@@ -169,10 +169,10 @@ namespace mana
 
 			MANA_ACTOR_SET_COMMAND(IntermediateLanguage::CompareEqualData, &CommandCompareEqualData),
 			MANA_ACTOR_SET_COMMAND(IntermediateLanguage::CompareNotEqualData, &CommandCompareNotEqualData),
-			MANA_ACTOR_SET_COMMAND(IntermediateLanguage::CompareGreaterEqualData, &CommandCompareGreaterEqualData),
-			MANA_ACTOR_SET_COMMAND(IntermediateLanguage::CompareGreaterData, &CommandCompareGreaterData),
-			MANA_ACTOR_SET_COMMAND(IntermediateLanguage::CompareLessEqualData, &CommandCompareLessEqualData),
-			MANA_ACTOR_SET_COMMAND(IntermediateLanguage::CompareLessData, &CommandCompareLessData),
+			MANA_ACTOR_SET_COMMAND(IntermediateLanguage::CompareGreaterEqualData, &CommandUnsupported),
+			MANA_ACTOR_SET_COMMAND(IntermediateLanguage::CompareGreaterData, &CommandUnsupported),
+			MANA_ACTOR_SET_COMMAND(IntermediateLanguage::CompareLessEqualData, &CommandUnsupported),
+			MANA_ACTOR_SET_COMMAND(IntermediateLanguage::CompareLessData, &CommandUnsupported),
 
 			// utility
 			MANA_ACTOR_SET_COMMAND(IntermediateLanguage::Print, &CommandPrint),
@@ -1453,9 +1453,7 @@ namespace mana
 
 	inline void Actor::CommandDuplicateData(const std::shared_ptr<VM>& vm, Actor& self)
 	{
-		const uint32_t size = vm->GetUint32FromMemory(self.mPc + 1);
-		void* pointer = self.mStack.GetAddress(size / sizeof(void*));
-		self.mStack.Push(pointer, size);
+		self.mStack.DuplicateData(vm->GetUint32FromMemory(self.mPc + 1));
 	}
 
 	inline void Actor::CommandRemoveData(const std::shared_ptr<VM>& vm, Actor& self)
@@ -1464,58 +1462,30 @@ namespace mana
 		self.mStack.RemoveData(vm->GetUint32FromMemory(self.mPc + 1));
 	}
 
+	inline bool Actor::PopAndCompareData(const std::shared_ptr<VM>& vm, Actor& self)
+	{
+		const char* layout = vm->GetStringFromMemory(self.mPc + 1);
+		const address_t size = DataLayout::GetSize(layout);
+		const bool result = DataLayout::IsEqual(layout, self.mStack.GetDataAddress(size, 1), self.mStack.GetDataAddress(size, 0));
+		self.mStack.RemoveData(size);
+		self.mStack.RemoveData(size);
+		return result;
+	}
+
 	inline void Actor::CommandCompareEqualData(const std::shared_ptr<VM>& vm, Actor& self)
 	{
-		const uint32_t size = vm->GetUint32FromMemory(self.mPc + 1 + sizeof(int32_t));
-		const void* buf1 = self.mStack.GetAddress(size * 1 / sizeof(void*));
-		const void* buf2 = self.mStack.GetAddress(size * 2 / sizeof(void*));
-		self.mStack.Remove(size * 2 / sizeof(void*));
-		self.mStack.Push(std::memcmp(buf1, buf2, size) == 0);
-	}
-
-	inline void Actor::CommandCompareGreaterEqualData(const std::shared_ptr<VM>& vm, Actor& self)
-	{
-		const uint32_t size = vm->GetUint32FromMemory(self.mPc + 1 + sizeof(int32_t));
-		const void* buf1 = self.mStack.GetAddress(size * 1 / sizeof(void*));
-		const void* buf2 = self.mStack.GetAddress(size * 2 / sizeof(void*));
-		self.mStack.Remove(size * 2 / sizeof(void*));
-		self.mStack.Push(std::memcmp(buf1, buf2, size) >= 0);
-	}
-
-	inline void Actor::CommandCompareGreaterData(const std::shared_ptr<VM>& vm, Actor& self)
-	{
-		const uint32_t size = vm->GetUint32FromMemory(self.mPc + 1 + sizeof(int32_t));
-		const void* buf1 = self.mStack.GetAddress(size * 1 / sizeof(void*));
-		const void* buf2 = self.mStack.GetAddress(size * 2 / sizeof(void*));
-		self.mStack.Remove(size * 2 / sizeof(void*));
-		self.mStack.Push(std::memcmp(buf1, buf2, size) > 0);
+		// 分岐命令はスロットを整数として読みます
+		self.mStack.Push<int_t>(PopAndCompareData(vm, self) ? 1 : 0);
 	}
 
 	inline void Actor::CommandCompareNotEqualData(const std::shared_ptr<VM>& vm, Actor& self)
 	{
-		const uint32_t size = vm->GetUint32FromMemory(self.mPc + 1 + sizeof(int32_t));
-		const void* buf1 = self.mStack.GetAddress(size * 1 / sizeof(void*));
-		const void* buf2 = self.mStack.GetAddress(size * 2 / sizeof(void*));
-		self.mStack.Remove(size * 2 / sizeof(void*));
-		self.mStack.Push(std::memcmp(buf1, buf2, size) != 0);
+		self.mStack.Push<int_t>(PopAndCompareData(vm, self) ? 0 : 1);
 	}
 
-	inline void Actor::CommandCompareLessEqualData(const std::shared_ptr<VM>& vm, Actor& self)
+	inline void Actor::CommandUnsupported(const std::shared_ptr<VM>&, Actor&)
 	{
-		const uint32_t size = vm->GetUint32FromMemory(self.mPc + 1 + sizeof(int32_t));
-		const void* buf1 = self.mStack.GetAddress(size * 1 / sizeof(void*));
-		const void* buf2 = self.mStack.GetAddress(size * 2 / sizeof(void*));
-		self.mStack.Remove(size * 2 / sizeof(void*));
-		self.mStack.Push(std::memcmp(buf1, buf2, size) <= 0);
-	}
-
-	inline void Actor::CommandCompareLessData(const std::shared_ptr<VM>& vm, Actor& self)
-	{
-		const uint32_t size = vm->GetUint32FromMemory(self.mPc + 1 + sizeof(int32_t));
-		const void* buf1 = self.mStack.GetAddress(size * 1 / sizeof(void*));
-		const void* buf2 = self.mStack.GetAddress(size * 2 / sizeof(void*));
-		self.mStack.Remove(size * 2 / sizeof(void*));
-		self.mStack.Push(std::memcmp(buf1, buf2, size) < 0);
+		RaiseFault(__FILE__, __LINE__, "unsupported command");
 	}
 
 	inline void Actor::CommandCall(const std::shared_ptr<VM>& vm, Actor& self)

@@ -43,6 +43,14 @@ namespace mana
 		Push(Get<void*>(0));
 	}
 
+	inline void Stack::DuplicateData(const address_t size)
+	{
+		// 確保でメモリが移動することがあるので、複製元のアドレスは確保の後で求めます
+		AllocateBegin(size);
+		std::memcpy(&mBuffer.get()[mUsedSize], GetDataAddress(size, 0), size);
+		AllocateEnd(size);
+	}
+
 	inline void Stack::Remove(const address_t size)
 	{
 		MANA_ASSERT(size <= mUsedSize);
@@ -98,6 +106,13 @@ namespace mana
 		const address_t pointer = mUsedSize - index;
 		MANA_ASSERT(pointer < mAllocatedSize);
 		return &mBuffer.get()[pointer];
+	}
+
+	inline const void* Stack::GetDataAddress(const address_t size, const address_t index) const
+	{
+		const address_t slotCount = ToSlotCount(size) * (index + 1);
+		MANA_ASSERT(slotCount <= mUsedSize);
+		return mBuffer.get() + (mUsedSize - slotCount);
 	}
 
 	template<typename T>

@@ -1,0 +1,20 @@
+/*
+ *  mana (script)
+ */
+
+struct Pair
+{
+    int x;
+    int y;
+}
+
+actor TestStructCompareOrder
+{
+    action main()
+    {
+        Pair a;
+        Pair b;
+        if (a < b)
+            print("unreachable\n");
+    }
+}

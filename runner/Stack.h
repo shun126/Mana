@@ -43,6 +43,13 @@ namespace mana
 		 */
 		void Duplicate();
 
+		/**
+		 * Duplicate the data pushed last by Push(const void*, address_t).
+		 * Push(const void*, address_t) で最後に積んだデータを複製します。
+		 * @param[in]	size	Number of bytes, the same as when it was pushed / 積んだときと同じバイト数
+		 */
+		void DuplicateData(const address_t size);
+
 		/*!
 		 * Shrink stack by specified size
 		 * @param[in]	size	size to shrink
@@ -103,6 +110,16 @@ namespace mana
 		 * @return		Address of stack
 		 */
 		void* GetAddress(const address_t index) const;
+
+		/**
+		 * Get the address of data pushed by Push(const void*, address_t).
+		 * Push(const void*, address_t) で積んだデータのアドレスを取得します。
+		 * @param[in]	size	Number of bytes of one value / 1つの値のバイト数
+		 * @param[in]	index	0 for the value pushed last, 1 for the one before it, and so on
+		 *						最後に積んだ値が0、その前の値が1です
+		 * @return		Address of the value / 値のアドレス
+		 */
+		[[nodiscard]] const void* GetDataAddress(const address_t size, const address_t index) const;
 
 		/*!
 		 * Sets a value at the specified position
