@@ -207,10 +207,11 @@ namespace mana
 		/**
 		 * Collect the initializers of global and static variables in declaration order.
 		 * グローバル変数とstatic変数の初期化式を、宣言順に集めます。
-		 * @param	root	First node of the declarations / 宣言の先頭ノード
+		 * @param	root			First node of the declarations / 宣言の先頭ノード
+		 * @param	includesUsing	Whether to keep using declarations in their order / using を元の順序で含めるか
 		 * @return	Initializer statements, or nullptr if there are none / 初期化文。無い場合は nullptr
 		 */
-		static std::shared_ptr<SyntaxNode> CollectGlobalInitializerStatements(const std::shared_ptr<SyntaxNode>& root);
+		static std::shared_ptr<SyntaxNode> CollectGlobalInitializerStatements(const std::shared_ptr<SyntaxNode>& root, const bool includesUsing = false);
 		static bool HasGlobalNameConflict(const std::shared_ptr<SyntaxNode>& root, const std::string_view& name);
 		void SetRootSyntaxNode(const std::shared_ptr<SyntaxNode>& rootSyntaxNode);
 

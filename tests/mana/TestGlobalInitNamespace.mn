@@ -34,6 +34,11 @@ namespace World::Units
     const int kPower = 4;
 }
 
+namespace World::Other
+{
+    const int kPower = 100;
+}
+
 namespace Game
 {
     using World::Units;
@@ -64,6 +69,9 @@ namespace Game
     }
 
     int gAfterDeep = record(4, 4);
+
+    // 後ろの using は、前の初期化式に影響しません
+    using World::Other;
 }
 
 int gBetween = record(5, 5);
