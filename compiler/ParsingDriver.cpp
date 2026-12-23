@@ -168,7 +168,13 @@ namespace mana
 		return base;
 	}
 
-	std::shared_ptr<SyntaxNode> ParsingDriver::CollectGlobalInitializerStatements(const std::shared_ptr<SyntaxNode>& root) const
+	/**
+	 * Collect the initializers of global and static variables in declaration order.
+	 * Each initializer is collected exactly once, because it may have side effects.
+	 * グローバル変数とstatic変数の初期化式を、宣言順に集めます。
+	 * 初期化式には副作用があり得るので、1つの式は1回だけ集めます。
+	 */
+	std::shared_ptr<SyntaxNode> ParsingDriver::CollectGlobalInitializerStatements(const std::shared_ptr<SyntaxNode>& root)
 	{
 		std::shared_ptr<SyntaxNode> statements;
 
@@ -177,36 +183,18 @@ namespace mana
 			switch (node->GetId())
 			{
 			case SyntaxNode::Id::DeclareVariable:
-				statements = AppendNode(statements, CollectInitializerStatementsFromDeclarations(node));
+				if (const std::shared_ptr<SyntaxNode>& initializer = node->GetBodyNode())
+					statements = AppendNode(statements, initializer->Clone());
 				break;
 
 			case SyntaxNode::Id::Allocate:
-				statements = AppendNode(statements, CollectInitializerStatementsFromDeclarations(node->GetLeftNode()));
-				break;
-
 			case SyntaxNode::Id::Static:
-				if (const auto& allocateNode = node->GetLeftNode())
-					statements = AppendNode(statements, CollectInitializerStatementsFromDeclarations(allocateNode->GetLeftNode()));
+				// static の子は、allocate を伴う場合は Allocate、伴わない場合は宣言そのものです
+				statements = AppendNode(statements, CollectGlobalInitializerStatements(node->GetLeftNode()));
 				break;
 
 			default:
 				break;
-			}
-		}
-
-		return statements;
-	}
-
-	std::shared_ptr<SyntaxNode> ParsingDriver::CollectInitializerStatementsFromDeclarations(const std::shared_ptr<SyntaxNode>& node)
-	{
-		std::shared_ptr<SyntaxNode> statements;
-
-		for (std::shared_ptr<SyntaxNode> current = node; current; current = current->GetNextNode())
-		{
-			if (current->Is(SyntaxNode::Id::DeclareVariable))
-			{
-				if (const std::shared_ptr<SyntaxNode> initializer = current->GetBodyNode())
-					statements = AppendNode(statements, initializer->Clone());
 			}
 		}
 

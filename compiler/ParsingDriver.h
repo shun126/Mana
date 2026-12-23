@@ -209,8 +209,14 @@ namespace mana
 
 	private:
 		static std::shared_ptr<SyntaxNode> AppendNode(const std::shared_ptr<SyntaxNode>& base, const std::shared_ptr<SyntaxNode>& next);
-		std::shared_ptr<SyntaxNode> CollectGlobalInitializerStatements(const std::shared_ptr<SyntaxNode>& root) const;
-		static std::shared_ptr<SyntaxNode> CollectInitializerStatementsFromDeclarations(const std::shared_ptr<SyntaxNode>& node);
+
+		/**
+		 * Collect the initializers of global and static variables in declaration order.
+		 * グローバル変数とstatic変数の初期化式を、宣言順に集めます。
+		 * @param	root	First node of the declarations / 宣言の先頭ノード
+		 * @return	Initializer statements, or nullptr if there are none / 初期化文。無い場合は nullptr
+		 */
+		static std::shared_ptr<SyntaxNode> CollectGlobalInitializerStatements(const std::shared_ptr<SyntaxNode>& root);
 		static bool HasGlobalNameConflict(const std::shared_ptr<SyntaxNode>& root, const std::string_view& name);
 		void SetRootSyntaxNode(const std::shared_ptr<SyntaxNode>& rootSyntaxNode);
 
