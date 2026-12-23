@@ -542,12 +542,8 @@ namespace mana
 			if (member->GetName() != node->GetString())
 				continue;
 
-			const bool isFunction =
-				member->GetClassTypeId() == Symbol::ClassTypeId::MemberFunction ||
-				member->GetClassTypeId() == Symbol::ClassTypeId::NativeFunction;
-			if (isFunction != node->Is(SyntaxNode::Id::Call))
-				continue;
-
+			// 変数と関数のどちらでも、同じ名前のメンバーはグローバルの名前を隠します
+			// 使い方が合わない場合は、this. を付けた場合と同じエラーになります
 			std::shared_ptr<SyntaxNode> receiver = std::make_shared<SyntaxNode>(SyntaxNode::Id::Identifier);
 			receiver->Set(thisSymbol->GetName());
 			node->ChangeToMemberAccess(receiver);

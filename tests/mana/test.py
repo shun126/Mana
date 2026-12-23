@@ -161,6 +161,8 @@ success('TestStructImplicitThis.mn',
 	'global: 50 50\n'
 	'instance: 5 111\n'
 	'talk\n')
+fail('TestStructImplicitThisCallVariable.mn', "unresolved method 'level' for type 'Counter'")
+fail('TestStructImplicitThisReadFunction.mn', "reference to undefined field 'level'")
 fail('TestStructImplicitThisUnknown.mn', "incomplete type name 'missing'")
 success('TestStructMethod01.mn')
 success('TestStructNativeMethod.mn')

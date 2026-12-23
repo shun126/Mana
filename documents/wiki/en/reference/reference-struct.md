@@ -108,6 +108,8 @@ Inside a member Function, the member variables and member Functions of the same 
 2. Members of the Struct
 3. Global variables and Functions
 
+The first match is used, whether it is a variable or a Function. For example, a member variable `level` hides a global Function `level()`, and calling it is an error.
+
 If a local variable or parameter has the same name as a member, use `this.` to refer to the member.
 
 ```mana

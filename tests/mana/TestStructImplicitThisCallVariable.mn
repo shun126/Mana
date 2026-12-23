@@ -1,0 +1,27 @@
+/*
+ *  mana (script)
+ */
+
+// メンバー変数は、同じ名前のグローバル関数を隠します
+
+int level()
+{
+    return 7;
+}
+
+struct Counter
+{
+    int level;
+
+    int get()
+    {
+        return level();
+    }
+}
+
+actor TestStructImplicitThisCallVariable
+{
+    action main()
+    {
+    }
+}

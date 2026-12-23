@@ -108,6 +108,8 @@ actor CounterExample
 2. Struct のメンバー
 3. グローバル変数と Function
 
+変数か Function かに関わらず、最初に見つかった名前を使います。たとえば、メンバー変数 `level` はグローバルな Function の `level()` を隠すため、呼び出すとエラーになります。
+
 ローカル変数や引数がメンバーと同じ名前の場合は、`this.` を付けるとメンバーを参照できます。
 
 ```mana
