@@ -801,6 +801,198 @@ actor Root {
 		Check(vm->GetDeltaTime() == 0, "load resets delta after global initialization");
 	}
 
+	//! 外部関数が自分のアクターに割り込みをかけても、呼び出しは1回で完了します
+	void TestInterruptInNativeFunction()
+	{
+		BeginCase("InterruptInNativeFunction");
+		const auto result = CompileSource({ { "main.mn", R"(
+struct Pair { int x; int y; int z; }
+native void poke();
+native int pokeInt(int a, int b);
+native float pokeFloat(int a);
+native string pokeString();
+native Pair pokePair(Pair value);
+native void pokeTwice();
+native void pokeEqual();
+native void pokeLow();
+native int pokeAndRepeat(int id);
+native int pokeSync(int a);
+actor Root {
+ action main() {
+  poke(); print("void\n");
+  print("int %d\n", 100 + pokeInt(7, 8));
+  print("float %f\n", pokeFloat(1));
+  print("string %s\n", pokeString());
+  Pair pair; pair.x = 1; pair.y = 2; pair.z = 3;
+  pair = pokePair(pair); print("struct %d %d %d\n", pair.x, pair.y, pair.z);
+  pokeTwice(); print("twice\n");
+  pokeEqual(); print("equal\n");
+  print("repeat %d\n", 200 + pokeAndRepeat(9));
+  print("sync %d\n", 300 + pokeSync(4));
+  pokeLow(); print("low requested\n");
+ }
+ action high() { print("high\n"); }
+ action higher() { print("higher\n"); }
+ action equal() { print("equal must not run\n"); }
+ action low() { print("low\n"); }
+}
+)" } }, "main.mn");
+		Check(result.mSucceeded, "source should compile");
+		if (!result.mSucceeded)
+		{
+			std::printf("%s", DiagnosticsToString(result).c_str());
+			return;
+		}
+
+		using ActorPointer = std::shared_ptr<mana::Actor>;
+		int callCount = 0;
+		std::vector<bool> initialized;
+		std::vector<bool> resumed;
+		bool argumentsAreValid = true;
+
+		const auto image = std::make_shared<std::vector<uint8_t>>(result.mProgramImage);
+		auto vm = std::make_shared<mana::VM>();
+		vm->RegisterFunction("poke", [&](const ActorPointer& actor, void*) { ++callCount; actor->Request(5, "high", nullptr); });
+		vm->RegisterFunction("pokeInt", [&](const ActorPointer& actor, void*)
+			{
+				// 割り込みをかけた後でも、引数を読めます
+				++callCount;
+				actor->Request(5, "high", nullptr);
+				argumentsAreValid = argumentsAreValid && actor->GetArgumentCount() == 2 &&
+					actor->GetParameterInteger(0) == 7 && actor->GetParameterInteger(1) == 8;
+				actor->SetReturnInteger(actor->GetParameterInteger(0) * 10 + actor->GetParameterInteger(1));
+			});
+		vm->RegisterFunction("pokeFloat", [&](const ActorPointer& actor, void*) { ++callCount; actor->SetReturnFloat(1.5f); actor->Request(5, "high", nullptr); });
+		vm->RegisterFunction("pokeString", [&](const ActorPointer& actor, void*) { ++callCount; actor->Request(5, "high", nullptr); actor->SetReturnString("text"); });
+		vm->RegisterFunction("pokePair", [&](const ActorPointer& actor, void*)
+			{
+				++callCount;
+				actor->Request(5, "high", nullptr);
+				const int32_t pair[3] = { 4, 5, 6 };
+				actor->SetReturnData(pair, sizeof(pair));
+			});
+		vm->RegisterFunction("pokeTwice", [&](const ActorPointer& actor, void*)
+			{
+				++callCount;
+				actor->Request(5, "high", nullptr);
+				actor->Request(8, "higher", nullptr);
+				actor->Request(3, "high", nullptr);
+			});
+		vm->RegisterFunction("pokeEqual", [&](const ActorPointer& actor, void*)
+			{
+				++callCount;
+				Check(!actor->Request(actor->GetInterruptPriority(), "equal", nullptr), "a request with the running priority is rejected");
+			});
+		vm->RegisterFunction("pokeLow", [&](const ActorPointer& actor, void*) { ++callCount; actor->Request(-1, "low", nullptr); });
+		vm->RegisterFunction("pokeAndRepeat", [&](const ActorPointer& actor, void*)
+			{
+				argumentsAreValid = argumentsAreValid && actor->GetParameterInteger(0) == 9;
+				initialized.push_back(actor->IsCommandInitialized());
+				resumed.push_back(actor->IsCommandResumed());
+				if (initialized.size() == 2)
+					actor->Request(5, "high", nullptr);
+				if (initialized.size() < 4)
+					actor->Repeat(true);
+				else
+					actor->SetReturnInteger(static_cast<int32_t>(initialized.size()));
+			});
+		vm->RegisterFunction("pokeSync", [&](const ActorPointer& actor, void*)
+			{
+				++callCount;
+				Check(actor->SyncCall(5, "high", nullptr), "a synchronous call succeeds");
+				argumentsAreValid = argumentsAreValid && actor->GetParameterInteger(0) == 4;
+				actor->SetReturnInteger(actor->GetParameterInteger(0));
+			});
+		vm->LoadProgram(std::shared_ptr<const void>(image, image->data()));
+
+		gTrace.clear();
+		mana::SetTraceHandler(&OnTrace);
+		for (int i = 0; i < 1000 && vm->Run(0.0); ++i)
+			;
+		mana::SetTraceHandler(nullptr);
+
+		CheckEqual(JoinTrace(mana::TraceLevel::Info),
+			"high\nvoid\n"
+			"high\nint 178\n"
+			"high\nfloat 1.500000\n"
+			"high\nstring text\n"
+			"high\nstruct 4 5 6\n"
+			"higher\nhigh\nhigh\ntwice\n"
+			"equal\n"
+			"high\nrepeat 204\n"
+			"high\nsync 304\n"
+			"low requested\nlow\n",
+			"the interrupted action continues after the call");
+		Check(callCount == 9, "every native function is called once");
+		Check(argumentsAreValid, "arguments stay readable after an interrupt was raised");
+		Check(initialized == std::vector<bool>({ false, true, true, true }), "a repeating function stays initialized");
+		Check(resumed == std::vector<bool>({ false, false, true, false }), "a repeating function is told once that it was resumed");
+	}
+
+	//! ホストが割り込みをかけた場合も、繰り返し中の外部関数は再開を1回だけ知らされます
+	void TestResumeAfterInterrupt()
+	{
+		BeginCase("ResumeAfterInterrupt");
+		const auto result = CompileSource({ { "main.mn", R"(
+native int moveTo(int goal);
+native void delay(float seconds);
+actor Npc {
+ action main() { print("arrived %d\n", moveTo(10)); delay(3.0); print("waited\n"); }
+ action talk() { moveTo(-5); print("talked\n"); }
+}
+)" } }, "main.mn");
+		Check(result.mSucceeded, "source should compile");
+		if (!result.mSucceeded) return;
+
+		// ホスト側の移動処理です。1回の更新で1ずつ、最後に命令された目的地へ進みます
+		int position = 0;
+		int goal = 0;
+		std::vector<int> orders;
+
+		const auto image = std::make_shared<std::vector<uint8_t>>(result.mProgramImage);
+		auto vm = std::make_shared<mana::VM>();
+		mana::FunctionInitialize(*vm);
+		vm->RegisterFunction("moveTo", [&](const std::shared_ptr<mana::Actor>& actor, void*)
+			{
+				if (!actor->IsCommandInitialized() || actor->IsCommandResumed())
+				{
+					goal = actor->GetParameterInteger(0);
+					orders.push_back(goal);
+				}
+				if (position != actor->GetParameterInteger(0))
+					actor->Repeat(true);
+				else
+					actor->SetReturnInteger(position);
+			});
+		vm->LoadProgram(std::shared_ptr<const void>(image, image->data()));
+
+		gTrace.clear();
+		mana::SetTraceHandler(&OnTrace);
+		const auto update = [&](const double seconds)
+		{
+			vm->Run(seconds);
+			position += position < goal ? 1 : position > goal ? -1 : 0;
+		};
+		for (int i = 0; i < 4; ++i)
+			update(0.0);
+		Check(position == 4 && vm->Request(1, "Npc", "talk", nullptr), "the movement is interrupted halfway");
+		for (int i = 0; i < 100 && position != 10; ++i)
+			update(0.0);
+		update(0.0);
+		Check(position == 10, "the first movement is issued again after the interrupt");
+		Check(orders == std::vector<int>({ 10, -5, 10 }), "each movement is issued once per start or resume");
+
+		// delay は割り込み中も時間が進み、再開しても最初からやり直しません
+		update(2.0);
+		Check(vm->Request(1, "Npc", "talk", nullptr), "the delay is interrupted");
+		for (int i = 0; i < 100 && position != -5; ++i)
+			update(0.0);
+		update(1.0);
+		update(0.0);
+		mana::SetTraceHandler(nullptr);
+		CheckEqual(JoinTrace(mana::TraceLevel::Info), "talked\narrived 10\ntalked\nwaited\n", "the delay is not restarted");
+	}
+
 	void TestCallExclusiveDelay()
 	{
 		BeginCase("CallExclusiveDelay");
@@ -989,6 +1181,8 @@ int main()
 	TestAddressArithmetic();
 	TestNativeFunctionBinding();
 	TestDelaySeconds();
+	TestInterruptInNativeFunction();
+	TestResumeAfterInterrupt();
 	TestCallExclusiveDelay();
 	TestIndependentActorStartup();
 	TestReturnEpilogues();

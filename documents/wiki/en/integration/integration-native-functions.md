@@ -102,6 +102,41 @@ void GetSpeed(const std::shared_ptr<mana::Actor>& actor, void*)
 }
 ```
 
+## Continuing until the work is finished
+
+For work that takes time, such as a movement, call `Repeat(true)` until it is finished. The script does not advance to the next instruction, and the same Native Function is called again in the next `Run()`.
+
+```cpp
+void MoveTo(const std::shared_ptr<mana::Actor>& actor, void*)
+{
+    const Position goal = ReadGoal(actor);
+
+    if (!actor->IsCommandInitialized() || actor->IsCommandResumed())
+        StartMovement(goal);
+
+    if (HasArrived(goal))
+        actor->SetReturnInteger(1);
+    else
+        actor->Repeat(true);
+}
+```
+
+| API | Meaning |
+| --- | --- |
+| `Repeat(true)` | Call this function again in the next update |
+| `IsCommandInitialized()` | `false` in the first call, `true` while repeating |
+| `IsCommandResumed()` | `true` only in the first call after an interrupt has ended |
+
+An Action with a higher Priority can interrupt the work while it is repeating. When the interrupt ends, the call of the same Native Function resumes automatically. The interrupting Action may have changed the destination, so issue the work again when `IsCommandResumed()` is `true`.
+
+The arguments can be read in every repeated call. Set the return value in the call that finishes without calling `Repeat()`.
+
+## Sending a Request to the calling Actor
+
+A Native Function can call `Request()` on the Actor that called it. An Action with a higher Priority runs after the Native Function has finished. When that Action ends, the caller continues with the next instruction. The Native Function is not called again.
+
+After `Request()`, reading arguments, setting the return value, and `Repeat()` still apply to the calling Action.
+
 ## Native methods on Structs
 
 In Mana you can declare a native function as a member of a Struct.

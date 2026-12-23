@@ -102,6 +102,41 @@ void GetSpeed(const std::shared_ptr<mana::Actor>& actor, void*)
 }
 ```
 
+## 完了するまで処理を続ける
+
+移動のように時間がかかる処理では、完了するまで `Repeat(true)` を呼びます。スクリプトは次の命令へ進まず、次の `Run()` で同じ Native Function がもう一度呼ばれます。
+
+```cpp
+void MoveTo(const std::shared_ptr<mana::Actor>& actor, void*)
+{
+    const Position goal = ReadGoal(actor);
+
+    if (!actor->IsCommandInitialized() || actor->IsCommandResumed())
+        StartMovement(goal);
+
+    if (HasArrived(goal))
+        actor->SetReturnInteger(1);
+    else
+        actor->Repeat(true);
+}
+```
+
+| API | 意味 |
+| --- | --- |
+| `Repeat(true)` | 次の更新でもう一度呼び出す |
+| `IsCommandInitialized()` | 最初の呼び出しなら `false`、繰り返しなら `true` |
+| `IsCommandResumed()` | 割り込みが終わった後の最初の呼び出しだけ `true` |
+
+繰り返している間に、より高い Priority の Action が割り込むことがあります。割り込みが終わると、同じ Native Function の呼び出しが自動で再開します。割り込んだ Action が移動先を変えている場合もあるので、`IsCommandResumed()` が `true` のときに命令を出し直してください。
+
+引数は繰り返しのたびに取得できます。戻り値は、`Repeat()` を呼ばずに完了する呼び出しで設定してください。
+
+## 自分の Actor に Request する
+
+Native Function の中で、呼び出し元の Actor に `Request()` できます。より高い Priority の Action は、Native Function が完了した後に実行されます。その Action が終わると、呼び出し元は次の命令から再開します。Native Function がもう一度呼ばれることはありません。
+
+`Request()` の後も、引数の取得、戻り値の設定、`Repeat()` は呼び出し元の Action に対して働きます。
+
 ## Struct の native メソッド
 
 Mana では Struct のメンバーとして native 関数を宣言できます。
