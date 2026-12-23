@@ -11,6 +11,8 @@
 #include "SyntaxNode.h"
 #include "TypeDescriptor.h"
 #include <array>
+#include <memory>
+#include <vector>
 
 namespace mana
 {
@@ -67,11 +69,25 @@ namespace mana
 		void CloseSwitchBlock(void);
 
 	private:
+		/**
+		 * Begin a case or default label. The label removes the value of the switch from the stack,
+		 * so that the statements can leave the block with break, continue, or return.
+		 * case または default のラベルを開始します。switchの値はラベルでスタックから取り除くので、
+		 * 続く文は break、continue、return のどれでもブロックを抜けられます。
+		 * @return	Address to jump to when the label matches / ラベルに一致した時の移動先アドレス
+		 */
+		int32_t OpenSwitchLabel();
+
+		/**
+		 * Remove the value of the current switch from the stack.
+		 * 現在のswitchの値をスタックから取り除きます。
+		 */
+		void RemoveSwitchValue();
+
 		std::shared_ptr<CodeBuffer> mCodeBuffer;
 		std::shared_ptr<CodeGenerator> mCodeGenerator;
 
 		static constexpr size_t JumpChainTableSize = 20;		//!< ジャンプチェインテーブルサイズ
-		static constexpr size_t JumpSwitchEntryStackSize = 256;	//!< switchの最大ネストレベル
 		static constexpr size_t JumpSwitchStackSize = 256;		//!< switchの最大ネストレベル
 
 		//! ジャンプチェインテーブル
@@ -93,15 +109,12 @@ namespace mana
 		};
 
 		//! switchブロック内のエントリースタック
-		JumpSwitchEntry mJumpSwitchEntryStack[JumpSwitchEntryStackSize];
-
-		//! switchブロック内のエントリースタックポインター
-		JumpSwitchEntry* mJumpSwitchEntryStackPointer;
+		std::vector<JumpSwitchEntry> mJumpSwitchEntryStack;
 
 		//! switchブロックスタック */
 		struct JumpSwitchStack
 		{
-			JumpSwitchEntry* mStackPointer;			//!< switchブロック内のエントリースタック
+			size_t mFirstEntry;						//!< このswitchブロックの最初のエントリーの位置
 			std::shared_ptr<TypeDescriptor> mType;	//!< TypeDescriptor
 			int32_t mDefaultAddress;				//!< defaultへのアドレス
 		};

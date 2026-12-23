@@ -1101,14 +1101,6 @@ std::shared_ptr<SyntaxNode> ParsingDriver::CreateAwait(const std::shared_ptr<Syn
 		return node;
 	}
 
-	// cases
-	std::shared_ptr<SyntaxNode> ParsingDriver::BindCaseNode(const std::shared_ptr<SyntaxNode>& next, const std::shared_ptr<SyntaxNode>& kase)
-	{
-		std::shared_ptr<SyntaxNode> result = kase;
-		result->SetNextNode(next);
-		return result;
-	}
-
 	// case
 	std::shared_ptr<SyntaxNode> ParsingDriver::CreateSwitchCaseNode(const std::shared_ptr<SyntaxNode>& expression, const std::shared_ptr<SyntaxNode>& statements)
 	{

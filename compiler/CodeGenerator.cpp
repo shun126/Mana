@@ -1066,6 +1066,7 @@ DO_RECURSIVE:
 			MANA_ASSERT(node->GetLeftNode() == nullptr);
 			MANA_ASSERT(node->GetRightNode() == nullptr);
 			mLocalAddressResolver->RegisterSwitchDefault();
+			GenerateCode(node->GetBodyNode(), enableLoad);
 			break;
 
 		case SyntaxNode::Id::Do:
@@ -1196,8 +1197,10 @@ DO_RECURSIVE:
 			mCodeBuffer->AddOpecodeAndOperand(IntermediateLanguage::Branch, mLocalAddressResolver->Break(mCodeBuffer->GetSize()));
 			mCodeBuffer->ReplaceAddressAll(address, mCodeBuffer->GetSize());
 			mLocalAddressResolver->ResolveSwitchBlock(shared_from_this());
-			mLocalAddressResolver->CloseChain();
+
+			// 条件の値は各ラベルで取り除いているので、break はその後ろへ移動します
 			mLocalAddressResolver->CloseSwitchBlock();
+			mLocalAddressResolver->CloseChain();
 		}
 		MANA_ASSERT(node->GetBodyNode() == nullptr);
 		break;

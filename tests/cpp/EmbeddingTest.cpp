@@ -470,6 +470,31 @@ namespace
 			CheckEqual(ScriptOutputOnly(RunProgram(result.mProgramImage)), "crlf\n", "unexpected output");
 	}
 
+	//! ラベルの数に上限は無く、入れ子の switch でも全てのラベルを区別します
+	void TestSwitchWithManyLabels()
+	{
+		BeginCase("SwitchWithManyLabels");
+		constexpr int labels = 200;
+		std::string source = "int find(int outer, int inner) {\n switch (outer) {\n";
+		for (int i = 0; i < labels; ++i)
+			source += "  case " + std::to_string(i) + ": return " + std::to_string(i) + ";\n";
+		source += "  default:\n   switch (inner) {\n";
+		for (int i = 0; i < labels; ++i)
+			source += "    case " + std::to_string(i) + ": return " + std::to_string(1000 + i) + ";\n";
+		source += "   }\n  }\n return -1;\n}\n"
+			"actor Root { action main() { print(\"%d %d %d %d %d\\n\", "
+			"find(0, 0), find(199, 0), find(200, 0), find(200, 199), find(200, 200)); } }\n";
+
+		const auto result = CompileSource({ { "main.mn", source } }, "main.mn");
+		Check(result.mSucceeded, "source should compile");
+		if (!result.mSucceeded)
+		{
+			std::printf("%s", DiagnosticsToString(result).c_str());
+			return;
+		}
+		CheckEqual(ScriptOutputOnly(RunProgram(result.mProgramImage)), "0 199 1000 1199 -1\n", "every label is reached");
+	}
+
 	////////////////////////////////////////////////////////////////////////////////
 	// 出力の差し替え
 
@@ -1538,6 +1563,7 @@ int main()
 	TestDiagnosticCarriesPosition();
 	TestDiagnosticHandlerThrowIsContained();
 	TestLineEndingsAreNormalised();
+	TestSwitchWithManyLabels();
 	TestTraceHandlerReceivesLevels();
 	TestFaultDoesNotEndProcess();
 	TestScriptErrorHaltsOnlyThatActor();
