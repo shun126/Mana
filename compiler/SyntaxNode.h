@@ -165,6 +165,15 @@ namespace mana
 		void Set(const float_t value);
 		void Set(const std::string_view text);
 
+		/**
+		 * Turn an identifier or a function call into an access to a member of the given Struct value.
+		 * The node keeps its name and arguments.
+		 * 識別子または関数呼び出しを、指定したStructのメンバーへのアクセスに変えます。
+		 * 名前と引数は維持します。
+		 * @param	receiver	Struct value that owns the member / メンバーを持つStructの値
+		 */
+		void ChangeToMemberAccess(const std::shared_ptr<SyntaxNode>& receiver);
+
 		std::shared_ptr<SyntaxNode> Cast(const std::shared_ptr<TypeDescriptor>& type, const std::shared_ptr<TypeDescriptorFactory>& typeDescriptorFactory);
 
 		void Dump(std::ostream& output) const;

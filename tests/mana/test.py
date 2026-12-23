@@ -193,6 +193,19 @@ success('TestStatementLoop.mn')
 success('TestStatementSwitch.mn')
 success('TestStatementWhile.mn')
 success('TestStruct01.mn')
+success('TestStructImplicitThis.mn',
+	'reset: 0\n'
+	'set: 13 3 4\n'
+	'total: 84 84\n'
+	'parameter: 9 5\n'
+	'local: 37 5\n'
+	'global: 50 50\n'
+	'instance: 5 111\n'
+	'talk\n')
+fail('TestStructImplicitThisCallVariable.mn', "unresolved method 'level' for type 'Counter'")
+fail('TestStructImplicitThisConstant.mn', 'expression is not a constant expression')
+fail('TestStructImplicitThisReadFunction.mn', "reference to undefined field 'level'")
+fail('TestStructImplicitThisUnknown.mn', "incomplete type name 'missing'")
 success('TestStructMethod01.mn')
 success('TestStructNativeMethod.mn')
 fail('TestStructMethodNonStruct.mn', 'member call on non-struct type')

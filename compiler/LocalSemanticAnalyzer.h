@@ -58,6 +58,15 @@ namespace mana
 		std::string_view ResolveConstSymbolName(const std::string_view& name) const;
 		void ResolveConstExpressionSymbols(const std::shared_ptr<SyntaxNode>& node);
 
+		/**
+		 * Resolve a name used without `this.` in a Struct member function.
+		 * Local variables and parameters come first, then the members of the Struct, then global names.
+		 * Structのメンバー関数で `this.` を付けずに使われた名前を解決します。
+		 * ローカル変数と引数、Structのメンバー、グローバルな名前の順に優先します。
+		 * @param	node	Identifier or function call / 識別子または関数呼び出し
+		 */
+		void ResolveImplicitThis(const std::shared_ptr<SyntaxNode>& node);
+
 		void EnterNamespace(const std::string_view& name);
 		void ExitNamespace();
 		void ResolveUsingDeclaration(const std::shared_ptr<SyntaxNode>& node);

@@ -313,6 +313,12 @@ namespace mana
 
 		if (node->Is(SyntaxNode::Id::Identifier))
 		{
+			// 同じ名前のメンバーがあれば、グローバルな定数ではなくメンバーを指します
+			// メンバーは定数式では無いので、評価するときにエラーになります
+			ResolveImplicitThis(node);
+			if (!node->Is(SyntaxNode::Id::Identifier))
+				return;
+
 			const std::string_view resolved = ResolveConstSymbolName(node->GetString());
 			if (resolved != node->GetString())
 				node->Set(resolved);
@@ -510,6 +516,47 @@ namespace mana
 		CompileError("incompatible type of operand");
 	}
 
+	/**
+	 * Resolve a name used without `this.` in a Struct member function.
+	 * Local variables and parameters come first, then the members of the Struct, then global names.
+	 * Structのメンバー関数で `this.` を付けずに使われた名前を解決します。
+	 * ローカル変数と引数、Structのメンバー、グローバルな名前の順に優先します。
+	 */
+	void LocalSemanticAnalyzer::ResolveImplicitThis(const std::shared_ptr<SyntaxNode>& node)
+	{
+		MANA_ASSERT(node && (node->Is(SyntaxNode::Id::Identifier) || node->Is(SyntaxNode::Id::Call)));
+
+		if (node->GetSymbol())
+			return;
+
+		// `this` はメンバー関数の引数なので、見つからなければメンバー関数の外です
+		const std::shared_ptr<Symbol> thisSymbol = GetSymbolFactory()->Lookup("this");
+		if (thisSymbol == nullptr || node->GetString() == thisSymbol->GetName())
+			return;
+
+		const std::shared_ptr<TypeDescriptor>& thisType = thisSymbol->GetTypeDescriptor();
+		if (thisType == nullptr || !thisType->Is(TypeDescriptor::Id::Reference) || thisType->GetComponent() == nullptr)
+			return;
+
+		// 引数と同じか内側のブロックで宣言された名前は、メンバーを隠します
+		const std::shared_ptr<Symbol> symbol = GetSymbolFactory()->Lookup(node->GetString());
+		if (symbol && symbol->GetBlockLevel() >= thisSymbol->GetBlockLevel())
+			return;
+
+		for (std::shared_ptr<Symbol> member = thisType->GetComponent()->GetSymbolEntry(); member; member = member->GetNext())
+		{
+			if (member->GetName() != node->GetString())
+				continue;
+
+			// 変数と関数のどちらでも、同じ名前のメンバーはグローバルの名前を隠します
+			// 使い方が合わない場合は、this. を付けた場合と同じエラーになります
+			std::shared_ptr<SyntaxNode> receiver = std::make_shared<SyntaxNode>(SyntaxNode::Id::Identifier);
+			receiver->Set(thisSymbol->GetName());
+			node->ChangeToMemberAccess(receiver);
+			return;
+		}
+	}
+
 	bool LocalSemanticAnalyzer::HasAction(const std::shared_ptr<Symbol>& actorSymbol, const std::string_view& actionName)
 	{
 		if (!actorSymbol)
@@ -585,6 +632,9 @@ namespace mana
 			return;
 DO_RECURSIVE:
 		SetCurrentFileInformation(node);
+
+		if (node->Is(SyntaxNode::Id::Identifier) || node->Is(SyntaxNode::Id::Call))
+			ResolveImplicitThis(node);
 
 		switch (node->GetId())
 		{

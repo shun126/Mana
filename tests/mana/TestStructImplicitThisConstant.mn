@@ -1,0 +1,25 @@
+/*
+ *  mana (script)
+ */
+
+// メンバー変数は、定数の初期化式でも同じ名前のグローバルな定数を隠します
+
+const int value = 7;
+
+struct Counter
+{
+    int value;
+
+    int get()
+    {
+        const int copy = value;
+        return copy;
+    }
+}
+
+actor TestStructImplicitThisConstant
+{
+    action main()
+    {
+    }
+}

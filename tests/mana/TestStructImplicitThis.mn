@@ -1,0 +1,125 @@
+/*
+ *  mana (script)
+ */
+
+// メンバー関数では this を省略できます
+// 名前は、ローカル変数と引数、Struct のメンバー、グローバルの順に探します
+
+struct Pair
+{
+    int x;
+    int y;
+}
+
+int value = 50;
+int globalOnly = 60;
+const int Limit = 7;
+
+int globalAdd(int left, int right)
+{
+    return left + right;
+}
+
+struct Counter
+{
+    int value;
+    int values[3];
+    Pair pair;
+    Actor target;
+
+    void reset()
+    {
+        value = 0;
+    }
+
+    void set(int amount)
+    {
+        value = amount;
+        values[1] = value + 1;
+        pair.x = values[1] + 1;
+        value += 10;
+        value++;
+    }
+
+    int sum()
+    {
+        return value + values[1] + pair.x;
+    }
+
+    // 後で宣言するメンバーと、ほかのメンバー関数も使えます
+    int total()
+    {
+        reset();
+        set(1);
+        declaredLater = globalAdd(sum(), globalOnly) + Limit;
+        return declaredLater;
+    }
+
+    int parameter(int value)
+    {
+        value = value + 1;
+        this.value = 5;
+        return value;
+    }
+
+    int local()
+    {
+        int value;
+        value = 30;
+        {
+            int pair;
+            pair = 4;
+            value = value + pair;
+        }
+        return value + pair.x;
+    }
+
+    void talk(Actor listener)
+    {
+        target = listener;
+        request(1, target->talk());
+    }
+
+    int declaredLater;
+}
+
+int readGlobal()
+{
+    return value;
+}
+
+actor Listener
+{
+    action talk()
+    {
+        print("talk\n");
+    }
+}
+
+actor TestStructImplicitThis
+{
+    action main()
+    {
+        Counter counter;
+        counter.value = 3;
+        counter.reset();
+        print("reset: %d\n", counter.value);
+
+        counter.set(2);
+        print("set: %d %d %d\n", counter.value, counter.values[1], counter.pair.x);
+        print("total: %d ", counter.total());
+        print("%d\n", counter.declaredLater);
+
+        print("parameter: %d ", counter.parameter(8));
+        print("%d\n", counter.value);
+        print("local: %d %d\n", counter.local(), counter.value);
+
+        // メンバー関数の外では、同じ名前はグローバル変数です
+        print("global: %d %d\n", value, readGlobal());
+
+        Counter other;
+        other.set(100);
+        print("instance: %d %d\n", counter.value, other.value);
+        counter.talk(Listener);
+    }
+}

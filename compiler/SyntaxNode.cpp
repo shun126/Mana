@@ -249,6 +249,15 @@ namespace mana
 		return newNode;
 	}
 
+	void SyntaxNode::ChangeToMemberAccess(const std::shared_ptr<SyntaxNode>& receiver)
+	{
+		MANA_ASSERT(mId == Id::Identifier || mId == Id::Call);
+		MANA_ASSERT(mLeft == nullptr);
+
+		mId = mId == Id::Call ? Id::MemberFunction : Id::MemberVariable;
+		mLeft = receiver;
+	}
+
 	// node_cast
 	std::shared_ptr<SyntaxNode> SyntaxNode::Cast(const std::shared_ptr<TypeDescriptor>& type, const std::shared_ptr<TypeDescriptorFactory>& typeDescriptorFactory)
 	{
