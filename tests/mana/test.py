@@ -159,6 +159,19 @@ success('TestStructMethodRequest.mn')
 fail('TestStructMethodUnknown.mn', "unresolved method 'Unknown' for type 'S'")
 success('TestStructNamespace.mn')
 fail('TestNativeFunctionBody.mn', 'syntax error')
+success('TestStructCompare.mn',
+	'pair: yes no no yes\n'
+	'result: yes\n'
+	'stack: 111\n'
+	'vec3: yes no yes\n'
+	'mixed: no yes no\n'
+	'nested: yes no\n'
+	'string: yes no\n'
+	'switch: first second none\n'
+	'switch vec3: up none\n'
+	'loop: 1\n')
+fail('TestStructCompareMismatch.mn', 'incompatible type of operand')
+fail('TestStructCompareOrder.mn', 'struct comparisons are limited to == and !=')
 fail('TestUsingAmbiguousActor.mn', 'ambiguous actor reference')
 fail('TestUsingAmbiguousNamespaceSymbol.mn', 'ambiguous using')
 fail('TestUsingAmbiguousType.mn', 'ambiguous type reference')

@@ -138,6 +138,30 @@ The syntax on the calling side is the same as for an ordinary member Function.
 
 For how it maps to the C++ side, see [Native Function](./reference-native.md) and [Native Functions Integration](../integration/integration-native-functions.md).
 
+## Comparison
+
+Structs of the same type can be compared by their contents with `==` and `!=`. They are equal when all of their members are equal.
+
+```mana
+Position start;
+Position goal;
+
+if (start == goal)
+{
+    print("arrived\n");
+}
+```
+
+| Type of the member | Compared by |
+| --- | --- |
+| Integer, `bool` | Value |
+| `float` | Value. `0.0` equals `-0.0` |
+| `string` | Text |
+| `Actor` | Whether it is the same Actor instance |
+| Struct, array | Each element, in the same way as this table |
+
+`<`, `<=`, `>`, and `>=` cannot be used.
+
 ## How Struct and Actor differ
 
 A Struct is a data type that groups values. Unlike an Actor, it does not become an independent unit that runs Actions.

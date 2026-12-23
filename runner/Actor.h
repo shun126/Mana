@@ -9,6 +9,7 @@
 #include "Buffer.h"
 #include "Event.h"
 #include "Stack.h"
+#include "common/DataLayout.h"
 
 #include <bitset>
 #include <map>
@@ -281,11 +282,23 @@ namespace mana
 		static void CommandDuplicateData(const std::shared_ptr<VM>& vm, Actor& self);
 		static void CommandRemoveData(const std::shared_ptr<VM>& vm, Actor& self);
 		static void CommandCompareEqualData(const std::shared_ptr<VM>& vm, Actor& self);
-		static void CommandCompareGreaterEqualData(const std::shared_ptr<VM>& vm, Actor& self);
-		static void CommandCompareGreaterData(const std::shared_ptr<VM>& vm, Actor& self);
 		static void CommandCompareNotEqualData(const std::shared_ptr<VM>& vm, Actor& self);
-		static void CommandCompareLessEqualData(const std::shared_ptr<VM>& vm, Actor& self);
-		static void CommandCompareLessData(const std::shared_ptr<VM>& vm, Actor& self);
+
+		/**
+		 * Remove two Struct values from the stack and compare them. The operand of the current
+		 * instruction is the address of a DataLayout string.
+		 * スタックから2つのStructの値を取り除き、比較します。
+		 * 現在の命令のオペランドは、DataLayout の文字列のアドレスです。
+		 * @return	True if the contents are equal / 内容が等しければ true
+		 */
+		static bool PopAndCompareData(const std::shared_ptr<VM>& vm, Actor& self);
+
+		/**
+		 * Stop at a command that the compiler never generates, such as the order of two Structs.
+		 * Structの大小比較など、コンパイラが出力しない命令で停止します。
+		 */
+		static void CommandUnsupported(const std::shared_ptr<VM>& vm, Actor& self);
+
 		static void CommandPrint(const std::shared_ptr<VM>& vm, Actor& self);
 	};
 }

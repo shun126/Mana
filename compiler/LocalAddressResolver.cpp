@@ -159,7 +159,7 @@ namespace mana
 				const auto size = p->mNode->GetTypeDescriptor()->GetMemorySize();
 				mCodeBuffer->AddOpecodeAndOperand(IntermediateLanguage::DuplicateData, size);
 				codeGenerator->Expression(p->mNode, false);
-				mCodeBuffer->AddOpecodeAndOperand(IntermediateLanguage::CompareEqualData, size);
+				codeGenerator->AddCompareData(IntermediateLanguage::CompareEqualData, p->mNode->GetTypeDescriptor());
 				mCodeBuffer->AddOpecodeAndOperand(IntermediateLanguage::BranchNotEqual, p->mAddress);
 				break;
 			}

@@ -138,6 +138,30 @@ actor TransformExample
 
 C++ 側との対応方法は [Native Function](./reference-native.md) と [Native Functions Integration](../integration/integration-native-functions.md) を参照してください。
 
+## 比較
+
+同じ型の Struct は、`==` と `!=` で内容を比較できます。すべてのメンバーが等しい場合に、等しいと判定します。
+
+```mana
+Position start;
+Position goal;
+
+if (start == goal)
+{
+    print("arrived\n");
+}
+```
+
+| メンバーの型 | 比較方法 |
+| --- | --- |
+| 整数、`bool` | 値 |
+| `float` | 値。`0.0` と `-0.0` は等しい |
+| `string` | 文字列の内容 |
+| `Actor` | 同じ Actor インスタンスか |
+| Struct、配列 | 要素ごとに、この表と同じ方法 |
+
+`<`、`<=`、`>`、`>=` は使えません。
+
 ## Struct と Actor の違い
 
 Struct は値をまとめるデータ型です。Actor のように独立した Action 実行主体にはなりません。

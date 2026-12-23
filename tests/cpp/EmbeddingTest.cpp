@@ -19,7 +19,9 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <future>
+#include <limits>
 #include <map>
 #include <memory>
 #include <stdexcept>
@@ -644,6 +646,74 @@ namespace
 	}
 
 	////////////////////////////////////////////////////////////////////////////////
+	// Struct の比較
+
+	//! 外部関数が返した Struct も、詰め物やポインタの違いに影響されず内容で比較します
+	void TestStructComparison()
+	{
+		BeginCase("StructComparison");
+
+		struct Item
+		{
+			int8_t mFlag;
+			float mValue;
+			const char* mName;
+			int32_t mId;
+		};
+		const auto fill = [](Item& item, const int padding, const char* name)
+		{
+			std::memset(&item, padding, sizeof(item));
+			item.mFlag = 1;
+			item.mValue = 1.5f;
+			item.mName = name;
+			item.mId = 3;
+		};
+		const std::string firstName = "potion";
+		const std::string secondName = "potion";
+		Item first, second;
+		fill(first, 0x00, firstName.c_str());
+		fill(second, 0xFF, secondName.c_str());
+
+		Check(mana::DataLayout::GetSize("") == 0 && mana::DataLayout::GetSize("12h3f") == 36, "size of a layout");
+		Check(mana::DataLayout::IsEqual("b3xfzi", &first, &second), "padding and string addresses are ignored");
+		second.mName = nullptr;
+		Check(!mana::DataLayout::IsEqual("b3xfzi", &first, &second), "a null string differs from a text");
+		first.mName = nullptr;
+		Check(mana::DataLayout::IsEqual("b3xfzi", &first, &second), "null strings are equal");
+		first.mValue = second.mValue = std::numeric_limits<float>::quiet_NaN();
+		Check(!mana::DataLayout::IsEqual("b3xfzi", &first, &second), "NaN is not equal to itself");
+		fill(first, 0x00, firstName.c_str());
+		fill(second, 0xFF, secondName.c_str());
+
+		const auto result = CompileSource({ { "main.mn", R"(
+struct Item { bool flag; float value; string name; int id; }
+native Item firstItem();
+native Item secondItem();
+native void report(int equal, int different);
+actor Root { action main() {
+ report(firstItem() == secondItem(), firstItem() != secondItem());
+} }
+)" } }, "main.mn");
+		Check(result.mSucceeded, "source should compile");
+		if (!result.mSucceeded) return;
+
+		std::vector<int32_t> values;
+		const auto image = std::make_shared<std::vector<uint8_t>>(result.mProgramImage);
+		auto vm = std::make_shared<mana::VM>();
+		vm->RegisterFunction("firstItem", [&first](const std::shared_ptr<mana::Actor>& actor, void*) { actor->SetReturnData(&first, sizeof(first)); });
+		vm->RegisterFunction("secondItem", [&second](const std::shared_ptr<mana::Actor>& actor, void*) { actor->SetReturnData(&second, sizeof(second)); });
+		vm->RegisterFunction("report", [&values](const std::shared_ptr<mana::Actor>& actor, void*)
+			{
+				values.push_back(actor->GetParameterInteger(0));
+				values.push_back(actor->GetParameterInteger(1));
+			});
+		vm->LoadProgram(std::shared_ptr<const void>(image, image->data()));
+		while (vm->Run(0.0))
+			;
+		Check(values == std::vector<int32_t>({ 1, 0 }), "structs returned by native functions are compared by contents");
+	}
+
+	////////////////////////////////////////////////////////////////////////////////
 	// アドレス計算
 
 	/*!
@@ -1051,6 +1121,7 @@ int main()
 	TestScriptErrorHaltsOnlyThatActor();
 	TestSubscriptOutOfRangeIsCaught();
 	TestSubscriptOverflowIsCaught();
+	TestStructComparison();
 	TestAddressArithmetic();
 	TestNativeFunctionBinding();
 	TestUnusedNativeResult();

@@ -18,6 +18,7 @@
 #include "TypeDescriptorFactory.h"
 #include <memory>
 #include <iosfwd>
+#include <string>
 
 namespace mana
 {
@@ -48,6 +49,14 @@ namespace mana
 		 */
 		void Expression(const std::shared_ptr<SyntaxNode>& tree, const int32_t enableAssign);
 
+		/**
+		 * Emit an instruction that compares two Struct values on the stack by their contents.
+		 * スタック上の2つのStructの値を、内容で比較する命令を出力します。
+		 * @param	code	CompareEqualData or CompareNotEqualData
+		 * @param	type	Type of the values / 値の型
+		 */
+		void AddCompareData(const IntermediateLanguage code, const std::shared_ptr<TypeDescriptor>& type) const;
+
 		/*!
 		 * グローバルアドレスを解決する
 		 */
@@ -72,6 +81,14 @@ namespace mana
 		void CallNativeFunction(const std::shared_ptr<Symbol>& symbol, const std::shared_ptr<SyntaxNode>& argument, const std::string_view& externalName, const std::shared_ptr<SyntaxNode>& thisPointer);
 		int32_t CallPrintGenerateArgument(int32_t argc, const std::shared_ptr<SyntaxNode>& node);
 		void CallPrint(const std::shared_ptr<SyntaxNode>& node);
+
+		/**
+		 * Append one code of DataLayout for every element of a type, including padding.
+		 * 型の要素ごとに DataLayout の記号を1つずつ追加します。詰め物も含みます。
+		 * @param	codes	Codes without repeat counts / 繰り返し回数を付けない記号の並び
+		 * @param	type	Type of the value / 値の型
+		 */
+		static void AppendDataLayout(std::string& codes, const std::shared_ptr<TypeDescriptor>& type);
 
 		/**
 		 * Emit an instruction that removes an unused value of the given type from the stack.

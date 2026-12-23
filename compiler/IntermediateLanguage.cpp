@@ -140,8 +140,8 @@ namespace mana
 		case IntermediateLanguage::CompareLessEqualFloat:	SPRINTF(text, "0x%08x:<= (float)", address); break;
 		case IntermediateLanguage::CompareLessFloat:	SPRINTF(text, "0x%08x:< (float)", address); break;
 
-		case IntermediateLanguage::CompareEqualData:	SPRINTF(text, "0x%08x:== %d byte(s)", address, CodeBuffer::Raw<address_t>(program, address + 1)); break;
-		case IntermediateLanguage::CompareNotEqualData:	SPRINTF(text, "0x%08x:!= %d byte(s)", address, CodeBuffer::Raw<address_t>(program, address + 1)); break;
+		case IntermediateLanguage::CompareEqualData:	SPRINTF(text, "0x%08x:== layout 0x%08x (data)", address, CodeBuffer::Raw<address_t>(program, address + 1)); break;
+		case IntermediateLanguage::CompareNotEqualData:	SPRINTF(text, "0x%08x:!= layout 0x%08x (data)", address, CodeBuffer::Raw<address_t>(program, address + 1)); break;
 		case IntermediateLanguage::CompareGreaterEqualData:	SPRINTF(text, "0x%08x:>= %d byte(s)", address, CodeBuffer::Raw<address_t>(program, address + 1)); break;
 		case IntermediateLanguage::CompareGreaterData:	SPRINTF(text, "0x%08x:> %d byte(s)", address, CodeBuffer::Raw<address_t>(program, address + 1)); break;
 		case IntermediateLanguage::CompareLessEqualData:	SPRINTF(text, "0x%08x:<= %d byte(s)", address, CodeBuffer::Raw<address_t>(program, address + 1)); break;
