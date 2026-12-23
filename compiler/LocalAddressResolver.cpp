@@ -229,12 +229,12 @@ namespace mana
 
 	void LocalAddressResolver::RegisterGoto(const std::shared_ptr<SyntaxNode>& node)
 	{
-		mGotos.push_back({ node, mCodeBuffer->AddOpecodeAndOperand(IntermediateLanguage::Branch), GetCurrentLock() });
+		mGotos.push_back({ node, static_cast<int32_t>(mCodeBuffer->AddOpecodeAndOperand(IntermediateLanguage::Branch)), GetCurrentLock() });
 	}
 
 	void LocalAddressResolver::RegisterLabel(const std::shared_ptr<SyntaxNode>& node)
 	{
-		if (!mLabels.insert({ node->GetString(), { node, mCodeBuffer->GetSize(), GetCurrentLock() } }).second)
+		if (!mLabels.insert({ node->GetString(), { node, static_cast<int32_t>(mCodeBuffer->GetSize()), GetCurrentLock() } }).second)
 			CompileError({ "label '", node->GetString(), "' already defined" });
 	}
 
