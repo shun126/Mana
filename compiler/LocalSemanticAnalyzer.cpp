@@ -313,6 +313,12 @@ namespace mana
 
 		if (node->Is(SyntaxNode::Id::Identifier))
 		{
+			// 同じ名前のメンバーがあれば、グローバルな定数ではなくメンバーを指します
+			// メンバーは定数式では無いので、評価するときにエラーになります
+			ResolveImplicitThis(node);
+			if (!node->Is(SyntaxNode::Id::Identifier))
+				return;
+
 			const std::string_view resolved = ResolveConstSymbolName(node->GetString());
 			if (resolved != node->GetString())
 				node->Set(resolved);

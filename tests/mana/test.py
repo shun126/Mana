@@ -162,6 +162,7 @@ success('TestStructImplicitThis.mn',
 	'instance: 5 111\n'
 	'talk\n')
 fail('TestStructImplicitThisCallVariable.mn', "unresolved method 'level' for type 'Counter'")
+fail('TestStructImplicitThisConstant.mn', 'expression is not a constant expression')
 fail('TestStructImplicitThisReadFunction.mn', "reference to undefined field 'level'")
 fail('TestStructImplicitThisUnknown.mn', "incomplete type name 'missing'")
 success('TestStructMethod01.mn')
