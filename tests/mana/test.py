@@ -140,6 +140,12 @@ success('TestGlobalInit.mn',
 	'constFloat: 1.500000\n'
 	'orderedB: 2\n'
 	'runtimeValue: 563\n')
+success('TestGlobalInitOnce.mn',
+	'global: 1 2 0 3 9\n'
+	'static: 4 5 0 6 1.500000\n'
+	'allocate: 7 8\n'
+	'count: 9\n'
+	'write: 14 5\n')
 fail('TestMissingFile.mn', 'unable to open')
 fail('TestReturnMissingValue.mn', 'missing return value')
 fail('TestReturnVoidValue.mn', 'meaningless return value specification')

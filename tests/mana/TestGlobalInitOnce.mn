@@ -1,0 +1,57 @@
+/*
+ *  mana (script)
+ */
+
+// 初期化式は、宣言した順に1回ずつ実行されます
+
+int gCount;
+
+int next()
+{
+    gCount = gCount + 1;
+    return gCount;
+}
+
+int gFirst = next();
+int gSecond = next();
+int gUninitialized;
+int gThird = next();
+
+static
+{
+    int sFirst = next();
+}
+
+static
+{
+    int sSecond = next();
+    int sUninitialized;
+    float sFloat = 1.5;
+    int sThird = next();
+}
+
+allocate 64
+{
+    int gAllocated = next();
+}
+
+static allocate 64
+{
+    int sAllocated = next();
+}
+
+int gLast = next();
+
+actor TestGlobalInitOnce
+{
+    action main()
+    {
+        print("global: %d %d %d %d %d\n", gFirst, gSecond, gUninitialized, gThird, gLast);
+        print("static: %d %d %d %d %f\n", sFirst, sSecond, sUninitialized, sThird, sFloat);
+        print("allocate: %d %d\n", gAllocated, sAllocated);
+        print("count: %d\n", gCount);
+
+        sFirst = sFirst + 10;
+        print("write: %d %d\n", sFirst, sSecond);
+    }
+}
