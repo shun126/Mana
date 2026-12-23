@@ -34,15 +34,29 @@ namespace mana
 		 */
 		void Resolve(std::shared_ptr<SyntaxNode> node);
 
-	private:
-		struct UsingScope
-		{
-			std::vector<std::string_view> namespacePaths;
-			std::unordered_map<std::string_view, std::string_view> symbolAliases;
-		};
+		/**
+		 * Enter a namespace while code is generated, because the parameters of functions are
+		 * resolved at that time.
+		 * コード生成中に名前空間へ入ります。関数の引数は、コード生成のときに解決するためです。
+		 */
+		void BeginNamespaceScope(const std::string_view& name);
 
+		/**
+		 * Leave the namespace that BeginNamespaceScope() has entered.
+		 * BeginNamespaceScope() で入った名前空間から出ます。
+		 */
+		void EndNamespaceScope();
+
+		/**
+		 * Add a using declaration to the namespace that BeginNamespaceScope() has entered.
+		 * Those outside of a namespace are known since Resolve().
+		 * BeginNamespaceScope() で入った名前空間に、using宣言を追加します。
+		 * 名前空間の外の using宣言は、Resolve() で登録済みです。
+		 */
+		void AddUsingToNamespaceScope(const std::shared_ptr<SyntaxNode>& node);
+
+	private:
 		static size_t CalcArgumentCount(const size_t count, const std::shared_ptr<const SyntaxNode>& node);
-		[[nodiscard]] std::string_view JoinQualifiedName(const std::string_view& left, const std::string_view& right) const;
 		[[nodiscard]] std::string_view GetCurrentNamespace() const;
 		[[nodiscard]] bool IsQualifiedName(const std::string_view& name) const;
 		[[nodiscard]] std::string_view GetLastSegment(const std::string_view& name) const;

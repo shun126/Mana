@@ -195,6 +195,19 @@ The overload that takes a `shared_ptr` keeps it internally as a weak reference. 
 
 At run time the VM looks up external functions by their string names.
 
+Register a Native Function that is declared in a namespace with the namespace in its name.
+
+```mana
+namespace Sound
+{
+    native void play(int id);
+}
+```
+
+```cpp
+vm->RegisterFunction("Sound::play", &PlaySound);
+```
+
 If the name declared on the Mana side and the name registered with `RegisterFunction()` don't match, the VM reports in the Error Trace that the external function cannot be found.
 
 When embedding, we recommend registering every Native Function you need before loading and running the Program Image.

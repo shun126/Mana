@@ -1,0 +1,26 @@
+/*
+ *  mana (script)
+ */
+
+// using で取り込んだ複数の名前空間に同じ名前があると、どちらか決まりません
+
+namespace A
+{
+    int gValue;
+}
+
+namespace B
+{
+    int gValue;
+}
+
+using A;
+using B;
+
+actor TestNamespaceScopeAmbiguous
+{
+    action main()
+    {
+        gValue = 1;
+    }
+}

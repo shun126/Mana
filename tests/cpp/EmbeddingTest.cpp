@@ -382,6 +382,43 @@ namespace
 		}
 	}
 
+	//! 名前空間の中の外部関数は、名前空間を含む名前で登録します
+	void TestNativeFunctionInNamespace()
+	{
+		BeginCase("NativeFunctionInNamespace");
+		const auto result = CompileSource({ { "main.mn", R"(
+native void report(int value);
+namespace Sound { native void report(int value); void play() { report(10); } }
+namespace Game::Effect { native void report(int value); }
+actor Root { action main() { report(1); Sound::report(2); Sound::play(); Game::Effect::report(3); } }
+)" } }, "main.mn");
+		Check(result.mSucceeded, "source should compile");
+		if (!result.mSucceeded)
+		{
+			std::printf("%s", DiagnosticsToString(result).c_str());
+			return;
+		}
+
+		std::string calls;
+		const auto record = [&calls](const std::string& name)
+		{
+			return [&calls, name](const std::shared_ptr<mana::Actor>& actor, void*)
+			{
+				calls += name + " " + std::to_string(actor->GetParameterInteger(0)) + "\n";
+			};
+		};
+
+		const auto image = std::make_shared<std::vector<uint8_t>>(result.mProgramImage);
+		auto vm = std::make_shared<mana::VM>();
+		vm->RegisterFunction("report", record("global"));
+		vm->RegisterFunction("Sound::report", record("sound"));
+		vm->RegisterFunction("Game::Effect::report", record("effect"));
+		vm->LoadProgram(std::shared_ptr<const void>(image, image->data()));
+		while (vm->Run(0.0))
+			;
+		CheckEqual(calls, "global 1\nsound 2\nsound 10\neffect 3\n", "each function is called by its full name");
+	}
+
 	void TestDiagnosticCarriesPosition()
 	{
 		BeginCase("DiagnosticCarriesPosition");
@@ -1595,6 +1632,7 @@ int main()
 	TestActionReferenceParenthesesAreOptional();
 	TestFunctionDefinitionParenthesesRules();
 	TestActorTypeAndDeclarationAreDistinct();
+	TestNativeFunctionInNamespace();
 	TestDiagnosticCarriesPosition();
 	TestDiagnosticHandlerThrowIsContained();
 	TestLineEndingsAreNormalised();

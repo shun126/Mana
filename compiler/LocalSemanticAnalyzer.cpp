@@ -37,19 +37,6 @@ namespace mana
 		ExitNamespace();
 	}
 
-	std::string_view LocalSemanticAnalyzer::JoinQualifiedName(const std::string_view& left, const std::string_view& right) const
-	{
-		if (left.empty())
-			return right;
-
-		std::string combined;
-		combined.reserve(left.size() + 2 + right.size());
-		combined.append(left);
-		combined.append("::");
-		combined.append(right);
-		return GetStringPool()->Set(combined);
-	}
-
 	std::string_view LocalSemanticAnalyzer::GetCurrentNamespace() const
 	{
 		if (mNamespaceStack.empty())
@@ -102,13 +89,9 @@ namespace mana
 		if (IsQualifiedName(name))
 			return name;
 
-		const std::string_view currentNamespace = GetCurrentNamespace();
-		if (!currentNamespace.empty())
-		{
-			const std::string_view qualified = JoinQualifiedName(currentNamespace, name);
-			if (IsTypeSymbol(qualified))
-				return qualified;
-		}
+		const std::string_view declared = FindInNamespaces(name, GetCurrentNamespace(), [this](const std::string_view& qualified) { return IsTypeSymbol(qualified); });
+		if (!declared.empty())
+			return declared;
 
 		if (IsTypeSymbol(name))
 			return name;
@@ -154,60 +137,7 @@ namespace mana
 
 	std::string_view LocalSemanticAnalyzer::ResolveSymbolName(const std::string_view& name) const
 	{
-		if (IsQualifiedName(name))
-			return name;
-
-		std::vector<std::string_view> candidates;
-		auto addCandidate = [&candidates](const std::string_view candidate)
-		{
-			if (candidate.empty())
-				return;
-			if (std::find(candidates.begin(), candidates.end(), candidate) == candidates.end())
-				candidates.push_back(candidate);
-		};
-
-		const std::string_view currentNamespace = GetCurrentNamespace();
-		if (!currentNamespace.empty())
-		{
-			const std::string_view qualified = JoinQualifiedName(currentNamespace, name);
-			if (Lookup(qualified))
-				addCandidate(qualified);
-		}
-
-		if (Lookup(name))
-			addCandidate(name);
-
-		const std::string_view alias = ResolveAlias(name);
-		if (!alias.empty() && Lookup(alias))
-			addCandidate(alias);
-
-		for (auto scopeIt = mUsingScopes.rbegin(); scopeIt != mUsingScopes.rend(); ++scopeIt)
-		{
-			for (const std::string_view& nsPath : scopeIt->namespacePaths)
-			{
-				const std::string_view qualified = JoinQualifiedName(nsPath, name);
-				if (Lookup(qualified))
-					addCandidate(qualified);
-			}
-		}
-
-		if (candidates.empty())
-			return name;
-
-		if (candidates.size() > 1)
-		{
-			std::string message = "ambiguous symbol reference '" + std::string(name) + "': ";
-			for (size_t index = 0; index < candidates.size(); ++index)
-			{
-				if (index > 0)
-					message += ", ";
-				message += std::string(candidates[index]);
-			}
-			CompileError(message);
-			return name;
-		}
-
-		return candidates.front();
+		return ResolveScopedName(name, GetCurrentNamespace(), mUsingScopes, "symbol");
 	}
 
 	void LocalSemanticAnalyzer::ResolveTypeDescriptionScoped(const std::shared_ptr<SyntaxNode>& node)
@@ -243,6 +173,12 @@ namespace mana
 		ResolveTypeDescriptionScoped(node->GetLeftNode());
 
 		MANA_ASSERT(node->GetRightNode() && node->GetRightNode()->Is(SyntaxNode::Id::Declarator));
+		// 配列の要素数に使う定数も、名前空間を考慮して解決します
+		for (std::shared_ptr<SyntaxNode> size = node->GetRightNode()->GetLeftNode(); size; size = size->GetLeftNode())
+		{
+			if (size->Is(SyntaxNode::Id::VariableSize) && !size->GetString().empty())
+				size->Set(ResolveConstSymbolName(size->GetString()));
+		}
 		SemanticAnalyzer::ResolveDeclarator(node->GetRightNode(), isStaticVariable);
 
 		GetSymbolFactory()->AllocateMemory(node->GetRightNode()->GetSymbol(), node->GetLeftNode()->GetTypeDescriptor(), memoryTypeId);
@@ -250,60 +186,7 @@ namespace mana
 
 	std::string_view LocalSemanticAnalyzer::ResolveConstSymbolName(const std::string_view& name) const
 	{
-		if (IsQualifiedName(name))
-			return name;
-
-		std::vector<std::string_view> candidates;
-		auto addCandidate = [&candidates](const std::string_view candidate)
-		{
-			if (candidate.empty())
-				return;
-			if (std::find(candidates.begin(), candidates.end(), candidate) == candidates.end())
-				candidates.push_back(candidate);
-		};
-
-		const std::string_view currentNamespace = GetCurrentNamespace();
-		if (!currentNamespace.empty())
-		{
-			const std::string_view qualified = JoinQualifiedName(currentNamespace, name);
-			if (Lookup(qualified))
-				addCandidate(qualified);
-		}
-
-		if (Lookup(name))
-			addCandidate(name);
-
-		const std::string_view alias = ResolveAlias(name);
-		if (!alias.empty() && Lookup(alias))
-			addCandidate(alias);
-
-		for (auto scopeIt = mUsingScopes.rbegin(); scopeIt != mUsingScopes.rend(); ++scopeIt)
-		{
-			for (const std::string_view& nsPath : scopeIt->namespacePaths)
-			{
-				const std::string_view qualified = JoinQualifiedName(nsPath, name);
-				if (Lookup(qualified))
-					addCandidate(qualified);
-			}
-		}
-
-		if (candidates.empty())
-			return name;
-
-		if (candidates.size() > 1)
-		{
-			std::string message = "ambiguous constant reference '" + std::string(name) + "': ";
-			for (size_t index = 0; index < candidates.size(); ++index)
-			{
-				if (index > 0)
-					message += ", ";
-				message += std::string(candidates[index]);
-			}
-			CompileError(message);
-			return name;
-		}
-
-		return candidates.front();
+		return ResolveScopedName(name, GetCurrentNamespace(), mUsingScopes, "constant");
 	}
 
 	void LocalSemanticAnalyzer::ResolveConstExpressionSymbols(const std::shared_ptr<SyntaxNode>& node)
@@ -347,9 +230,19 @@ namespace mana
 	void LocalSemanticAnalyzer::ResolveUsingDeclaration(const std::shared_ptr<SyntaxNode>& node)
 	{
 		const std::string_view name = node->GetString();
-		const std::string_view candidateName = IsQualifiedName(name)
-			? name
-			: JoinQualifiedName(GetCurrentNamespace(), name);
+		const auto isUsable = [this](const std::string_view& candidate)
+		{
+			return (mNamespaceRegistry && mNamespaceRegistry->IsNamespace(candidate)) || IsActorSymbol(candidate);
+		};
+		std::string_view candidateName = name;
+		if (!IsQualifiedName(name) && !GetCurrentNamespace().empty())
+		{
+			const std::string_view declared = FindInNamespaces(name, GetCurrentNamespace(), isUsable);
+			if (!declared.empty())
+				candidateName = declared;
+			else if (!isUsable(name))
+				candidateName = JoinQualifiedName(GetCurrentNamespace(), name);
+		}
 
 		const bool isNamespace = mNamespaceRegistry && mNamespaceRegistry->IsNamespace(candidateName);
 		const bool isSymbol = IsActorSymbol(candidateName);
@@ -422,16 +315,12 @@ namespace mana
 				if (IsActorSymbol(rawName))
 					addCandidate(rawName);
 			}
+			else if (const std::string_view declared = FindInNamespaces(rawName, GetCurrentNamespace(), [this](const std::string_view& qualified) { return IsActorSymbol(qualified); }); !declared.empty())
+			{
+				addCandidate(declared);
+			}
 			else
 			{
-				const std::string_view currentNamespace = GetCurrentNamespace();
-				if (!currentNamespace.empty())
-				{
-					const std::string_view qualified = JoinQualifiedName(currentNamespace, rawName);
-					if (IsActorSymbol(qualified))
-						addCandidate(qualified);
-				}
-
 				if (IsActorSymbol(rawName))
 					addCandidate(rawName);
 
@@ -1440,7 +1329,11 @@ DO_RECURSIVE:
 			PostResolverResolve(node->GetRightNode());
 			MANA_ASSERT(node->GetBodyNode() == nullptr);
 			{
-				SearchSymbolFromName(node);
+				if (node->GetSymbol() == nullptr)
+					node->Set(ResolveSymbolName(node->GetString()));
+
+				if (!SearchSymbolFromName(node))
+					break;
 
 				if (node->GetSymbol()->GetClassTypeId() != Symbol::ClassTypeId::Function &&
 					node->GetSymbol()->GetClassTypeId() != Symbol::ClassTypeId::NativeFunction &&

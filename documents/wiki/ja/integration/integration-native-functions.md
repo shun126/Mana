@@ -195,6 +195,19 @@ vm->RegisterMemberFunction("playSound", bridge, &GameBridge::PlaySound);
 
 VM は実行時に文字列名で外部関数を検索します。
 
+namespace の中で宣言した Native Function は、namespace を含む名前で登録します。
+
+```mana
+namespace Sound
+{
+    native void play(int id);
+}
+```
+
+```cpp
+vm->RegisterFunction("Sound::play", &PlaySound);
+```
+
 Mana 側の宣言名と `RegisterFunction()` の登録名が一致していない場合、VM は外部関数が見つからないことを Error Trace として報告します。
 
 組み込み時には、Program Image をロードして実行する前に必要な Native Function をすべて登録しておくことを推奨します。

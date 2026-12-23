@@ -28,6 +28,30 @@ Game::AI::Enemy
 request(1, Game::AI::Enemy->think());
 ```
 
+Functions, variables, and constants are used in the same way. Two namespaces can have the same names.
+
+```mana
+namespace Game
+{
+    const int kMaxLevel = 99;
+    int level;
+
+    int add(int value)
+    {
+        return level + value;
+    }
+}
+
+actor Main
+{
+    action main()
+    {
+        Game::level = 5;
+        print("%d %d\n", Game::add(1), Game::kMaxLevel);
+    }
+}
+```
+
 ## Adding a namespace to the search with using
 
 ```mana
@@ -98,9 +122,20 @@ namespace Game::AI
 }
 ```
 
+## Order of the search
+
+An unqualified name in an expression is searched in this order. The first match is used.
+
+1. Local variables, parameters, and the variables of the Actor
+2. The current namespace, and then the namespaces that enclose it, from the inside out
+3. Global names
+4. Namespaces added with `using`
+
+A name with `::` is always the full name, starting from the outermost namespace.
+
 ## Ambiguous names
 
-If several candidates are found for the same unqualified name, the compiler reports an ambiguous reference as an error.
+If several namespaces added with `using` have the same name, the compiler reports an ambiguous reference as an error.
 
 Typical diagnostics include:
 

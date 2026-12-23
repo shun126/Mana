@@ -9,6 +9,8 @@
 #include "Lexer.h"
 #include "ErrorHandler.h"
 #include "StringPool.h"
+#include <algorithm>
+#include <string>
 
 namespace mana
 {
@@ -103,9 +105,9 @@ namespace mana
 		{
 			if (const std::shared_ptr<Symbol> symbol = Lookup(node->GetString()))
 			{
-				if (symbol->GetClassTypeId() == Symbol::ClassTypeId::ConstantInteger)
+				if (symbol->GetClassTypeId() == Symbol::ClassTypeId::ConstantInteger && symbol->GetEtc() > 0)
 				{
-					node->Set(GetTypeDescriptorFactory()->CreateArray(symbol->GetAddress()));
+					node->Set(GetTypeDescriptorFactory()->CreateArray(symbol->GetEtc()));
 				}
 				else
 				{
@@ -172,6 +174,102 @@ namespace mana
 				}
 			}
 		}
+	}
+
+	std::string_view SemanticAnalyzer::JoinQualifiedName(const std::string_view& left, const std::string_view& right) const
+	{
+		if (left.empty())
+			return right;
+
+		std::string combined;
+		combined.reserve(left.size() + 2 + right.size());
+		combined.append(left);
+		combined.append("::");
+		combined.append(right);
+		return GetStringPool()->Set(combined);
+	}
+
+	std::string_view SemanticAnalyzer::FindInNamespaces(const std::string_view& name, const std::string_view& currentNamespace, const std::function<bool(const std::string_view&)>& exists) const
+	{
+		std::string_view scope = currentNamespace;
+		while (!scope.empty())
+		{
+			const std::string_view qualified = JoinQualifiedName(scope, name);
+			if (exists(qualified))
+				return qualified;
+
+			const size_t delimiter = scope.rfind("::");
+			scope = delimiter == std::string_view::npos ? std::string_view() : scope.substr(0, delimiter);
+		}
+		return {};
+	}
+
+	std::string_view SemanticAnalyzer::ResolveScopedName(const std::string_view& name, const std::string_view& currentNamespace, const std::vector<UsingScope>& usingScopes, const std::string_view& kind) const
+	{
+		if (name.find("::") != std::string_view::npos)
+			return name;
+
+		// ローカル変数や引数などは、名前空間の名前を隠します
+		const std::shared_ptr<Symbol> symbol = Lookup(name);
+		if (symbol && symbol->GetBlockLevel() > 0)
+			return name;
+
+		const auto exists = [this](const std::string_view& qualified) { return Lookup(qualified) != nullptr; };
+		const std::string_view declared = FindInNamespaces(name, currentNamespace, exists);
+		if (!declared.empty())
+			return declared;
+
+		std::vector<std::string_view> candidates;
+		const auto addCandidate = [&candidates](const std::string_view& candidate)
+		{
+			if (std::find(candidates.begin(), candidates.end(), candidate) == candidates.end())
+				candidates.push_back(candidate);
+		};
+
+		if (symbol)
+			addCandidate(name);
+
+		for (auto scope = usingScopes.rbegin(); scope != usingScopes.rend(); ++scope)
+		{
+			const auto alias = scope->symbolAliases.find(name);
+			if (alias == scope->symbolAliases.end())
+				continue;
+			if (exists(alias->second))
+				addCandidate(alias->second);
+			break;
+		}
+
+		// 名前空間を取り込む using は、他に候補が無い場合だけ使います
+		if (candidates.empty())
+		{
+			for (auto scope = usingScopes.rbegin(); scope != usingScopes.rend(); ++scope)
+			{
+				for (const std::string_view& path : scope->namespacePaths)
+				{
+					const std::string_view qualified = JoinQualifiedName(path, name);
+					if (exists(qualified))
+						addCandidate(qualified);
+				}
+			}
+		}
+
+		if (candidates.empty())
+			return name;
+
+		if (candidates.size() > 1)
+		{
+			std::string message = "ambiguous " + std::string(kind) + " reference '" + std::string(name) + "': ";
+			for (size_t index = 0; index < candidates.size(); ++index)
+			{
+				if (index > 0)
+					message += ", ";
+				message += std::string(candidates[index]);
+			}
+			CompileError(message);
+			return name;
+		}
+
+		return candidates.front();
 	}
 
 	std::shared_ptr<Symbol> SemanticAnalyzer::Lookup(const std::string_view name) const
