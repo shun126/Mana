@@ -1,0 +1,15 @@
+/*
+ *  mana (script)
+ */
+
+// string の大小は比較できません
+
+actor TestStringCompareOrder
+{
+    action main()
+    {
+        string name = "Bob";
+        if (name < "Carol")
+            print("must not compile\n");
+    }
+}

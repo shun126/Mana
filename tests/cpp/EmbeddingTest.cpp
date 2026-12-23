@@ -738,6 +738,41 @@ actor Root { action main() {
 		Check(values == std::vector<int32_t>({ 1, 0 }), "structs returned by native functions are compared by contents");
 	}
 
+	//! 外部関数が返した string も、アドレスではなく内容で比較します
+	void TestStringComparison()
+	{
+		BeginCase("StringComparison");
+		const auto result = CompileSource({ { "main.mn", R"(
+native string nameOf(int id);
+native void report(int value);
+actor Root { action main() {
+ report(nameOf(0) == nameOf(1)); report(nameOf(0) != nameOf(1)); report(nameOf(0) == nameOf(2));
+ report(nameOf(3) == nameOf(3)); report(nameOf(3) == nameOf(0)); report(nameOf(0) != nameOf(3));
+} }
+)" } }, "main.mn");
+		Check(result.mSucceeded, "source should compile");
+		if (!result.mSucceeded)
+		{
+			std::printf("%s", DiagnosticsToString(result).c_str());
+			return;
+		}
+
+		// 内容が同じでもアドレスが異なる文字列と、未設定の文字列です
+		const std::string first = "potion";
+		const std::string second = "potion";
+		const std::vector<const char*> names = { first.c_str(), second.c_str(), "sword", nullptr };
+
+		std::vector<int32_t> values;
+		const auto image = std::make_shared<std::vector<uint8_t>>(result.mProgramImage);
+		auto vm = std::make_shared<mana::VM>();
+		vm->RegisterFunction("nameOf", [&names](const std::shared_ptr<mana::Actor>& actor, void*) { actor->SetReturnString(names.at(actor->GetParameterInteger(0))); });
+		vm->RegisterFunction("report", [&values](const std::shared_ptr<mana::Actor>& actor, void*) { values.push_back(actor->GetParameterInteger(0)); });
+		vm->LoadProgram(std::shared_ptr<const void>(image, image->data()));
+		while (vm->Run(0.0))
+			;
+		Check(values == std::vector<int32_t>({ 1, 0, 0, 1, 0, 1 }), "strings returned by native functions are compared by contents");
+	}
+
 	////////////////////////////////////////////////////////////////////////////////
 	// アドレス計算
 
@@ -1570,6 +1605,7 @@ int main()
 	TestSubscriptOutOfRangeIsCaught();
 	TestSubscriptOverflowIsCaught();
 	TestStructComparison();
+	TestStringComparison();
 	TestAddressArithmetic();
 	TestCreateActorWithoutSource();
 	TestNativeFunctionBinding();

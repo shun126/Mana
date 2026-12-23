@@ -626,6 +626,27 @@ namespace mana
 		}
 	}
 
+	void LocalSemanticAnalyzer::ResolveSwitchLabels(const std::shared_ptr<SyntaxNode>& node)
+	{
+		// 型が決まらない式は、意味解析の時点でエラーを報告しています
+		const std::shared_ptr<TypeDescriptor> valueType = node->GetLeftNode() ? node->GetLeftNode()->GetTypeDescriptor() : nullptr;
+		if (valueType == nullptr)
+			return;
+
+		for (std::shared_ptr<SyntaxNode> label = node->GetRightNode(); label; label = label->GetNextNode())
+		{
+			if (label->IsNot(SyntaxNode::Id::Case) || label->GetLeftNode() == nullptr || label->GetLeftNode()->GetTypeDescriptor() == nullptr)
+				continue;
+
+			const std::shared_ptr<TypeDescriptor> labelType = label->GetLeftNode()->GetTypeDescriptor();
+			const bool isInteger = TypeDescriptor::Id::Char <= labelType->GetId() && labelType->GetId() <= TypeDescriptor::Id::Int;
+			if (valueType->Is(TypeDescriptor::Id::Float) && isInteger)
+				label->SetLeftNode(label->GetLeftNode()->Cast(valueType, GetTypeDescriptorFactory()));
+			else
+				TypeDescriptor::Compatible(valueType, labelType);	// 互換性が無ければエラーを報告します
+		}
+	}
+
 	void LocalSemanticAnalyzer::PostResolverResolve(std::shared_ptr<SyntaxNode> node)
 	{
 		if (node == nullptr)
@@ -897,6 +918,7 @@ DO_RECURSIVE:
 		case SyntaxNode::Id::Switch:
 			PostResolverResolve(node->GetLeftNode());
 			PostResolverResolve(node->GetRightNode());
+			ResolveSwitchLabels(node);
 			MANA_ASSERT(node->GetBodyNode() == nullptr);
 			break;
 
@@ -1073,10 +1095,12 @@ DO_RECURSIVE:
 						node->Set(IntermediateLanguage::CompareEqualFloat);
 						break;
 					case TypeDescriptor::Id::Struct:
+					case TypeDescriptor::Id::Reference:
 						node->Set(IntermediateLanguage::CompareEqualData);
 						break;
 					default:
-						MANA_BUG("illegal data GetTypeDescriptor()");
+						CompileError("incompatible type of operand");
+						break;
 					}
 					node->Set(GetTypeDescriptorFactory()->Get(TypeDescriptor::Id::Char));
 				}
@@ -1099,6 +1123,11 @@ DO_RECURSIVE:
 					if (t1 == TypeDescriptor::Id::Struct || t2 == TypeDescriptor::Id::Struct)
 					{
 						CompileError("struct comparisons are limited to == and !=");
+						break;
+					}
+					if (t1 == TypeDescriptor::Id::Reference || t2 == TypeDescriptor::Id::Reference)
+					{
+						CompileError("string comparisons are limited to == and !=");
 						break;
 					}
 					AutoCast(node);
@@ -1141,6 +1170,11 @@ DO_RECURSIVE:
 						CompileError("struct comparisons are limited to == and !=");
 						break;
 					}
+					if (t1 == TypeDescriptor::Id::Reference || t2 == TypeDescriptor::Id::Reference)
+					{
+						CompileError("string comparisons are limited to == and !=");
+						break;
+					}
 					AutoCast(node);
 					TypeDescriptor::Compatible(node->GetLeftNode()->GetTypeDescriptor(), node->GetRightNode()->GetTypeDescriptor());
 					switch (t1)
@@ -1181,6 +1215,11 @@ DO_RECURSIVE:
 						CompileError("struct comparisons are limited to == and !=");
 						break;
 					}
+					if (t1 == TypeDescriptor::Id::Reference || t2 == TypeDescriptor::Id::Reference)
+					{
+						CompileError("string comparisons are limited to == and !=");
+						break;
+					}
 					AutoCast(node);
 					TypeDescriptor::Compatible(node->GetLeftNode()->GetTypeDescriptor(), node->GetRightNode()->GetTypeDescriptor());
 					switch (t1)
@@ -1219,6 +1258,11 @@ DO_RECURSIVE:
 					if (t1 == TypeDescriptor::Id::Struct || t2 == TypeDescriptor::Id::Struct)
 					{
 						CompileError("struct comparisons are limited to == and !=");
+						break;
+					}
+					if (t1 == TypeDescriptor::Id::Reference || t2 == TypeDescriptor::Id::Reference)
+					{
+						CompileError("string comparisons are limited to == and !=");
 						break;
 					}
 					AutoCast(node);
@@ -1266,10 +1310,12 @@ DO_RECURSIVE:
 						node->Set(IntermediateLanguage::CompareNotEqualFloat);
 						break;
 					case TypeDescriptor::Id::Struct:
+					case TypeDescriptor::Id::Reference:
 						node->Set(IntermediateLanguage::CompareNotEqualData);
 						break;
 					default:
-						MANA_BUG("illegal data GetTypeDescriptor()");
+						CompileError("incompatible type of operand");
+						break;
 					}
 					node->Set(GetTypeDescriptorFactory()->Get(TypeDescriptor::Id::Char));
 				}

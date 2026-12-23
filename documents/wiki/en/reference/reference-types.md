@@ -56,6 +56,15 @@ string message = "Hello";
 
 String literals are enclosed in `"`.
 
+`==` and `!=` compare the text, not the address. `switch` also accepts a `string`. The order of two strings cannot be compared with operators such as `<`.
+
+```mana
+if (message == "Hello")
+    print("greeting\n");
+```
+
+A `string` that has not been assigned is different from the empty string `""`.
+
 ## The `Actor` type
 
 To pass a reference to an Actor as an argument of a Function or native Function, use the `Actor` type. Lowercase `actor` is reserved for Actor declarations.

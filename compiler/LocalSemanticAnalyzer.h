@@ -76,6 +76,14 @@ namespace mana
 		static bool GetNodeType(TypeDescriptor::Id* t1, TypeDescriptor::Id* t2, const std::shared_ptr<const SyntaxNode>& node);
 		void AutoCast(const std::shared_ptr<SyntaxNode>& node);
 
+		/**
+		 * Check that the case labels of a switch can be compared with its value.
+		 * Integer labels of a float value are converted to float.
+		 * switch の値と case のラベルを比較できるか確かめます。
+		 * 値が float の場合、整数のラベルは float に変換します。
+		 */
+		void ResolveSwitchLabels(const std::shared_ptr<SyntaxNode>& node);
+
 		std::vector<std::string_view> mNamespaceStack;
 		std::vector<UsingScope> mUsingScopes;
 		std::shared_ptr<NamespaceRegistry> mNamespaceRegistry;

@@ -1,0 +1,75 @@
+/*
+ *  mana (script)
+ */
+
+// string は、アドレスではなく内容で比較します
+
+struct Item
+{
+    string name;
+    int count;
+}
+
+string gName = "Bob";
+
+string pick(int value)
+{
+    if (value == 1)
+        return "Bob";
+    return "Alice";
+}
+
+actor TestStringCompare
+{
+    action main()
+    {
+        int first = 1;
+        string name = "Bob";
+        print("literal: %d %d %d %d\n", name == "Bob", name == "bob", name == "Bobby", "" == "");
+        print("not equal: %d %d\n", name != "Bob", name != "Alice");
+        print("global: %d %d\n", gName == name, "Bob" == gName);
+        print("function: %d %d\n", pick(1) == name, pick(2) == name);
+
+        Item item;
+        item.name = "Bob";
+        string names[2];
+        names[0] = "Alice";
+        names[1] = "Bob";
+        print("member: %d %d\n", item.name == names[0], item.name == names[1]);
+
+        string unset;
+        print("unset: %d %d %d\n", unset == name, unset == "", unset == unset);
+
+        if (name == "Bob" && !(name == "Alice"))
+            print("if: ok\n");
+
+        int count = 0;
+        while (name != "end")
+        {
+            count = count + 1;
+            if (count == 3)
+                name = "end";
+        }
+        print("while: %d\n", count);
+
+        switch (pick(2))
+        {
+        case "Bob":
+            print("switch: Bob\n");
+            break;
+        case "Alice":
+            print("switch: Alice\n");
+            break;
+        }
+
+        // 値が float の場合は、整数のラベルも使えます
+        float speed = 2.0;
+        switch (speed)
+        {
+        case 2:
+            print("float: 2\n");
+            break;
+        }
+        print("locals: %d %d\n", first, count);
+    }
+}
