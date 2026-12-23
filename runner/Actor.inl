@@ -820,7 +820,8 @@ namespace mana
 
 	inline void Actor::yield()
 	{
-		const auto interruptIterator = mInterrupts.find(GetCommandPriority());
+		// Rollback や Request からも呼ばれるので、呼び出し元ではなく実行中のアクションを対象にします
+		const auto interruptIterator = mInterrupts.find(mInterruptPriority);
 		if (interruptIterator == mInterrupts.end())
 			return;
 		interruptIterator->second.mFlag.set(static_cast<uint8_t>(Interrupt::Flag::Suspend));

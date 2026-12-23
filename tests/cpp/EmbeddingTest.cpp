@@ -937,12 +937,14 @@ actor Root {
 native void requestAndSync(int a);
 native int repeatAndSync(int a);
 native void leave(int a, int b);
+native int syncLeaving(int a);
 actor Root {
  action main() {
   int first; int second; first = 1; second = 2;
   requestAndSync(3); print("main %d %d\n", first, second);
   print("repeat %d\n", 100 + repeatAndSync(4)); print("main %d %d\n", first, second);
   request(5, Root->inner()); print("main %d %d\n", first, second);
+  print("sync %d\n", 100 + syncLeaving(5)); print("main %d %d\n", first, second);
  }
  action pending() { int a; int b; int c; a = 5; b = 6; c = 7; print("pending %d %d %d\n", a, b, c); }
  action higher() { int a; a = 8; print("higher %d\n", a); }
@@ -962,16 +964,17 @@ actor Root {
 		for (const bool exclusive : { false, true })
 		{
 			int repeatCount = 0;
-			const auto call = [exclusive](const ActorPointer& actor)
+			int leavingCount = 0;
+			const auto call = [exclusive](const ActorPointer& actor, const char* action)
 			{
-				return exclusive ? actor->CallExclusive(8, "higher", nullptr) : actor->SyncCall(8, "higher", nullptr);
+				return exclusive ? actor->CallExclusive(8, action, nullptr) : actor->SyncCall(8, action, nullptr);
 			};
 			const auto image = std::make_shared<std::vector<uint8_t>>(result.mProgramImage);
 			auto vm = std::make_shared<mana::VM>();
 			vm->RegisterFunction("requestAndSync", [&](const ActorPointer& actor, void*)
 				{
 					actor->Request(5, "pending", nullptr);
-					Check(call(actor), "a synchronous call succeeds above a pending request");
+					Check(call(actor, "higher"), "a synchronous call succeeds above a pending request");
 				});
 			vm->RegisterFunction("repeatAndSync", [&](const ActorPointer& actor, void*)
 				{
@@ -979,7 +982,7 @@ actor Root {
 					{
 						// 同期呼び出しの前に指定した繰り返しも有効です
 						actor->Repeat(true);
-						Check(call(actor), "a synchronous call succeeds while repeating");
+						Check(call(actor, "higher"), "a synchronous call succeeds while repeating");
 					}
 					else
 					{
@@ -987,6 +990,13 @@ actor Root {
 					}
 				});
 			vm->RegisterFunction("leave", [&](const ActorPointer& actor, void*) { actor->Rollback(0); });
+			vm->RegisterFunction("syncLeaving", [&](const ActorPointer& actor, void*)
+				{
+					// 同期呼び出ししたアクションが Rollback で終わっても、この関数は再び呼ばれません
+					if (++leavingCount == 1)
+						Check(call(actor, "inner"), "a synchronous call succeeds when the action rolls back");
+					actor->SetReturnInteger(actor->GetParameterInteger(0) * 10 + leavingCount);
+				});
 			vm->LoadProgram(std::shared_ptr<const void>(image, image->data()));
 
 			gTrace.clear();
@@ -997,7 +1007,8 @@ actor Root {
 			CheckEqual(JoinTrace(mana::TraceLevel::Info),
 				"higher 8\npending 5 6 7\nmain 1 2\n"
 				"higher 8\nrepeat 142\nmain 1 2\n"
-				"inner 9\nmain 1 2\n",
+				"inner 9\nmain 1 2\n"
+				"inner 9\nsync 151\nmain 1 2\n",
 				"every action runs from its first instruction and keeps its variables");
 		}
 	}
