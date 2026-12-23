@@ -1383,7 +1383,7 @@ DO_RECURSIVE:
 					break;
 
 				case Symbol::ClassTypeId::ConstantString:
-					GenerateConstantInteger(node->GetSymbol()->GetTypeDescriptor()->GetId(), node->GetSymbol()->GetAddress());
+					mCodeBuffer->AddOpecodeAndOperand(IntermediateLanguage::PushString, node->GetSymbol()->GetAddress());
 					loadRequested = false;
 					break;
 

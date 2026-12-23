@@ -1,0 +1,66 @@
+/*
+ *  mana (script)
+ */
+
+// string の定数は、文字列リテラルと同じように使えます
+
+const string kGreeting = "Hello";
+const string kAlias = kGreeting;
+const string kEmpty = "";
+
+string gName = kGreeting;
+
+namespace Game
+{
+    const string kTitle = "Mana";
+}
+
+using Game;
+
+struct Item
+{
+    string name;
+}
+
+string pick(int value)
+{
+    if (value == 0)
+        return kGreeting;
+    return kTitle;
+}
+
+void show(string value)
+{
+    print("[%s]", value);
+}
+
+actor TestConstantString
+{
+    action main()
+    {
+        int first = 1;
+        const string kLocal = "local";
+
+        print("print: %s %s %s [%s]\n", kGreeting, kAlias, kTitle, kEmpty);
+        print("local: %s\n", kLocal);
+        print("global: %s\n", gName);
+
+        string name = kGreeting;
+        print("variable: %s\n", name);
+        name = kTitle;
+        print("assigned: %s\n", name);
+
+        print("argument: ");
+        show(kGreeting);
+        show(kLocal);
+        print("\n");
+        print("return: %s %s\n", pick(0), pick(1));
+
+        Item item;
+        item.name = kTitle;
+        string names[2];
+        names[1] = kGreeting;
+        print("member: %s %s\n", item.name, names[1]);
+        print("locals: %d\n", first);
+    }
+}
