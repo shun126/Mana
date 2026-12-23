@@ -1,0 +1,16 @@
+/*
+ *  mana (script)
+ */
+
+// ループや switch の外では、lock の中でも break を使えません
+
+actor TestStatementLockBreak
+{
+    action main()
+    {
+        lock
+        {
+            break;
+        }
+    }
+}

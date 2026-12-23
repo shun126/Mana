@@ -1,0 +1,108 @@
+/*
+ *  mana (script)
+ */
+
+// 配列は、複数の要素数を並べて多次元にできます
+
+const int kRows = 3;
+
+struct Board
+{
+    short cells[2][3];
+    int tail;
+}
+
+int gGrid[kRows][4];
+
+static
+{
+    float sTable[2][2];
+}
+
+int sum(int values[2][3])
+{
+    int total = 0;
+    for (int y = 0; y < 2; ++y)
+    {
+        for (int x = 0; x < 3; ++x)
+            total = total + values[y][x];
+    }
+    return total;
+}
+
+actor Guide
+{
+    action talk()
+    {
+        print("actor: ok\n");
+    }
+}
+
+actor TestArrayMultidimensional
+{
+    int mCube[2][3][4];
+
+    action main()
+    {
+        int first = 1;
+
+        // すべての要素が別の場所にあるか確かめます
+        for (int y = 0; y < kRows; ++y)
+        {
+            for (int x = 0; x < 4; ++x)
+                gGrid[y][x] = y * 10 + x;
+        }
+        print("global: %d %d %d %d\n", gGrid[0][0], gGrid[0][3], gGrid[1][0], gGrid[2][3]);
+
+        for (int z = 0; z < 2; ++z)
+        {
+            for (int y = 0; y < 3; ++y)
+            {
+                for (int x = 0; x < 4; ++x)
+                    mCube[z][y][x] = z * 100 + y * 10 + x;
+            }
+        }
+        print("cube: %d %d %d %d\n", mCube[0][0][3], mCube[0][2][0], mCube[1][0][0], mCube[1][2][3]);
+
+        sTable[1][0] = 2.5;
+        print("static: %f\n", sTable[1][0]);
+
+        int values[2][3];
+        for (int y = 0; y < 2; ++y)
+        {
+            for (int x = 0; x < 3; ++x)
+                values[y][x] = y * 3 + x;
+        }
+        values[1][2] += 5;
+        print("argument: %d\n", sum(values));
+
+        // 1行をまとめて代入できます
+        int row[3];
+        row = values[1];
+        print("row: %d %d %d\n", row[0], row[1], row[2]);
+        row[0] = 40;
+        values[0] = row;
+        print("copy: %d %d %d\n", values[0][0], values[0][2], values[1][0]);
+
+        Board board;
+        board.tail = 9;
+        for (int y = 0; y < 2; ++y)
+        {
+            for (int x = 0; x < 3; ++x)
+                board.cells[y][x] = y + x;
+        }
+        Board other = board;
+        print("struct: %d %d %d", other.cells[1][2], other.tail, board == other);
+        other.cells[1][2] = 7;
+        print(" %d\n", board == other);
+
+        string names[2][2];
+        names[1][1] = "deep";
+        print("string: %s\n", names[1][1]);
+
+        Actor actors[2][2];
+        actors[1][0] = Guide;
+        await(1, actors[1][0]->talk());
+        print("locals: %d\n", first);
+    }
+}

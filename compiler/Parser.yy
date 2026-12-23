@@ -557,7 +557,7 @@ declarator		: tIDENTIFIER
 
 variable_sizes	: variable_size
 				| variable_size variable_sizes
-					{ $$ = 	mParsingDriver->Bind($1, $2); }
+					{ $1->SetLeftNode($2); $$ = $1; }
 				;
 variable_size	: '[' tDIGIT ']'
 					{ $$ = 	mParsingDriver->CreateVariableSizeNode($2); }

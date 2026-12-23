@@ -113,7 +113,20 @@ lock
 }
 ```
 
-現行コンパイラは `lock` の開始時に `NonPreEmptive`、終了時に `PreEmptive` 命令を生成します。現行VMでは、これらは現在の Priority 実行状態にある `Synchronized` フラグを ON / OFF します。
+`lock` の中の `break` と `continue` は、その `lock` を囲むループや `switch` に効きます。囲むものがなければエラーになります。
+
+```mana
+while (true)
+{
+    lock
+    {
+        if (finished)
+            break; // while から抜けます
+    }
+}
+```
+
+現行コンパイラは `lock` の開始時に `NonPreEmptive`、終了時と、`break` や `continue` で抜ける直前に `PreEmptive` 命令を生成します。現行VMでは、これらは現在の Priority 実行状態にある `Synchronized` フラグを ON / OFF します。
 
 重要な点として、現在の `Actor::Request` 実装はこの `Synchronized` フラグを Request の受付判定や Priority の割り込み判定には直接参照していません。
 

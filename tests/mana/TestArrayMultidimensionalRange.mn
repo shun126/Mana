@@ -1,0 +1,14 @@
+/*
+ *  mana (script)
+ */
+
+// それぞれの次元の範囲を検査します
+
+actor TestArrayMultidimensionalRange
+{
+    action main()
+    {
+        int grid[2][3];
+        grid[1][3] = 1;
+    }
+}

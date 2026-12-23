@@ -1,0 +1,13 @@
+/*
+ *  mana (script)
+ */
+
+// サイズを持たない型には sizeof を使えません
+
+actor TestSizeofVoid
+{
+    action main()
+    {
+        int size = sizeof(void);
+    }
+}

@@ -695,6 +695,61 @@ actor Root { action main() { report(1); Sound::report(2); Sound::play(); Game::E
 		Check(output.find("unreachable") == std::string::npos, "the halted actor should not continue");
 	}
 
+	//! 多次元配列は、内側の添字も含めて実行時に範囲を検査します
+	void TestInnerSubscriptOutOfRangeIsCaught()
+	{
+		BeginCase("InnerSubscriptOutOfRangeIsCaught");
+		const auto result = CompileSource({ { "main.mn", R"(
+actor Root { action main() {
+ int grid[3][2]; int index = 2;
+ grid[index][1] = 5; print("before %d\n", grid[index][1]);
+ grid[0][index] = 1; print("unreachable\n");
+} }
+)" } }, "main.mn");
+		Check(result.mSucceeded, "source should compile");
+		if (!result.mSucceeded)
+			return;
+
+		const std::string output = RunProgram(result.mProgramImage);
+		CheckContains(output, "before 5", "the actor should run up to the fault");
+		CheckContains(output, "subscript out of range: index 2 is outside the array of 2 element(s)", "the inner dimension should be checked");
+		Check(output.find("unreachable") == std::string::npos, "the halted actor should not continue");
+	}
+
+	//! break と continue で lock から抜けた時も、ロックを解除します
+	//! アクションの開始時はフラグが立っているので、最初に空の lock で解除しておきます
+	void TestLockIsReleasedByJumps()
+	{
+		BeginCase("LockIsReleasedByJumps");
+		const auto result = CompileSource({ { "main.mn", R"(
+native void state();
+actor Root { action main() {
+ lock { }
+ state();
+ for (int i = 0; i < 2; ++i) { state(); lock { state(); if (i == 0) continue; } state(); }
+ while (true) { lock { state(); break; } }
+ state();
+ lock { while (true) { break; } state(); }
+ state();
+} }
+)" } }, "main.mn");
+		Check(result.mSucceeded, "source should compile");
+		if (!result.mSucceeded)
+		{
+			std::printf("%s", DiagnosticsToString(result).c_str());
+			return;
+		}
+
+		std::string states;
+		const auto image = std::make_shared<std::vector<uint8_t>>(result.mProgramImage);
+		auto vm = std::make_shared<mana::VM>();
+		vm->RegisterFunction("state", [&states](const std::shared_ptr<mana::Actor>& actor, void*) { states += actor->IsSynchronized() ? 'L' : '-'; });
+		vm->LoadProgram(std::shared_ptr<const void>(image, image->data()));
+		while (vm->Run(0.0))
+			;
+		CheckEqual(states, "--L-L-L-L-", "the lock is held only inside of the block");
+	}
+
 	/*!
 	 * バイトオフセットへ変換すると桁あふれする添字を確かめます
 	 *
@@ -1666,6 +1721,8 @@ int main()
 	TestFaultDoesNotEndProcess();
 	TestScriptErrorHaltsOnlyThatActor();
 	TestSubscriptOutOfRangeIsCaught();
+	TestInnerSubscriptOutOfRangeIsCaught();
+	TestLockIsReleasedByJumps();
 	TestSubscriptOverflowIsCaught();
 	TestStructComparison();
 	TestStringComparison();

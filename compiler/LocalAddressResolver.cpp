@@ -32,14 +32,41 @@ namespace mana
 		mJumpChainTable[mJumpChainTablePointer].mStartAddress = mCodeBuffer->GetSize();
 	}
 
+	int32_t LocalAddressResolver::FindJumpTarget(const JumpKind kind) const
+	{
+		int32_t i = mJumpChainTablePointer;
+		while (i > 0 && (
+			mJumpChainTable[i].mStatus == JumpChainStatus::Lock ||
+			(kind == JumpKind::Continue && mJumpChainTable[i].mStatus == JumpChainStatus::Switch)))
+		{
+			--i;
+		}
+		return i;
+	}
+
+	bool LocalAddressResolver::IsLeavingLock(const JumpKind kind) const
+	{
+		const int32_t target = FindJumpTarget(kind);
+		if (target <= 0)
+			return false;
+
+		for (int32_t i = mJumpChainTablePointer; i > target; --i)
+		{
+			if (mJumpChainTable[i].mStatus == JumpChainStatus::Lock)
+				return true;
+		}
+		return false;
+	}
+
 	int32_t LocalAddressResolver::Break(const int32_t newPc)
 	{
 		int32_t oldPc = -1;
 
-		if (mJumpChainTablePointer > 0)
+		const int32_t target = FindJumpTarget(JumpKind::Break);
+		if (target > 0)
 		{
-			oldPc = mJumpChainTable[mJumpChainTablePointer].mBreakChain;
-			mJumpChainTable[mJumpChainTablePointer].mBreakChain = newPc;
+			oldPc = mJumpChainTable[target].mBreakChain;
+			mJumpChainTable[target].mBreakChain = newPc;
 		}
 		else
 		{
@@ -51,15 +78,13 @@ namespace mana
 
 	int32_t LocalAddressResolver::Continue(const int32_t newPc)
 	{
-		int32_t i;
 		int32_t oldPc = -1;
 
-		for (i = mJumpChainTablePointer; i > 0 && mJumpChainTable[i].mStatus == JumpChainStatus::Switch; i--)
-			;
-		if (i > 0)
+		const int32_t target = FindJumpTarget(JumpKind::Continue);
+		if (target > 0)
 		{
-			oldPc = mJumpChainTable[i].mContinueChain;
-			mJumpChainTable[i].mContinueChain = newPc;
+			oldPc = mJumpChainTable[target].mContinueChain;
+			mJumpChainTable[target].mContinueChain = newPc;
 		}
 		else
 		{

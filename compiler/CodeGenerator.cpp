@@ -95,9 +95,6 @@ namespace mana
 			break;
 
 		case TypeDescriptor::Id::Array:
-			MANA_ASSERT(node->GetLeftNode() == nullptr);
-			MANA_ASSERT(node->GetRightNode() == nullptr);
-
 		case TypeDescriptor::Id::Struct:
 			mCodeBuffer->AddOpecodeAndOperand(IntermediateLanguage::LoadData, node->GetTypeDescriptor()->GetMemorySize());
 			break;
@@ -143,11 +140,6 @@ namespace mana
 			break;
 
 		case TypeDescriptor::Id::Array:
-			MANA_ASSERT(node->GetLeftNode() == nullptr);
-			MANA_ASSERT(node->GetRightNode() == nullptr);
-			[[fallthrough]]
-			;
-
 		case TypeDescriptor::Id::Struct:
 			mCodeBuffer->AddOpecodeAndOperand(IntermediateLanguage::StoreData, node->GetTypeDescriptor()->GetMemorySize());
 			break;
@@ -1049,6 +1041,8 @@ DO_RECURSIVE:
 			MANA_ASSERT(node->GetLeftNode() == nullptr);
 			MANA_ASSERT(node->GetRightNode() == nullptr);
 			MANA_ASSERT(node->GetBodyNode() == nullptr);
+			if (mLocalAddressResolver->IsLeavingLock(LocalAddressResolver::JumpKind::Break))
+				mCodeBuffer->AddOpecode(IntermediateLanguage::PreEmptive);
 			mCodeBuffer->AddOpecodeAndOperand(IntermediateLanguage::Branch, mLocalAddressResolver->Break(mCodeBuffer->GetSize()));
 			break;
 
@@ -1064,6 +1058,8 @@ DO_RECURSIVE:
 			MANA_ASSERT(node->GetLeftNode() == nullptr);
 			MANA_ASSERT(node->GetRightNode() == nullptr);
 			MANA_ASSERT(node->GetBodyNode() == nullptr);
+			if (mLocalAddressResolver->IsLeavingLock(LocalAddressResolver::JumpKind::Continue))
+				mCodeBuffer->AddOpecode(IntermediateLanguage::PreEmptive);
 			mCodeBuffer->AddOpecodeAndOperand(IntermediateLanguage::Branch, mLocalAddressResolver->Continue(mCodeBuffer->GetSize()));
 			break;
 
@@ -1689,27 +1685,10 @@ DO_RECURSIVE:
 			break;
 
 		case SyntaxNode::Id::Sizeof:
-		{
-#if 0
-			TODO:
-			int32_t max_char = (1 << (8 * CBSZ - 1)) - 1;
-			int32_t min_char = -1 << (8 * CBSZ - 1);
-			int32_t max_short = (1 << (8 * SBSZ - 1)) - 1;
-			int32_t min_short = -1 << (8 * SBSZ - 1);
-
-			node->Set(node->GetLeftNode()->GetTypeDescriptor()->GetMemorySize());
-
-			if (node->digit <= max_char && node->digit >= min_char)
-				node->GetTypeDescriptor() = type_get(TypeDescriptor::Id::Char);
-			else if (node->digit <= max_short && node->digit >= min_short)
-				node->GetTypeDescriptor() = type_get(TypeDescriptor::Id::Short);
-			else
-				node->GetTypeDescriptor() = type_get(TypeDescriptor::Id::Int);
-#endif
-		}
-		MANA_ASSERT(node->GetRightNode() == nullptr);
-		MANA_ASSERT(node->GetBodyNode() == nullptr);
-		break;
+			GenerateConstantInteger(TypeDescriptor::Id::Int, node->GetInt());
+			MANA_ASSERT(node->GetRightNode() == nullptr);
+			MANA_ASSERT(node->GetBodyNode() == nullptr);
+			break;
 
 		case SyntaxNode::Id::String:
 			MANA_ASSERT(node->GetLeftNode() == nullptr);
