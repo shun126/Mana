@@ -1,0 +1,16 @@
+/*
+ *  mana (script)
+ */
+
+// 同じ関数に同じ名前のラベルは置けません
+
+actor TestStatementGotoDuplicate
+{
+    action main()
+    {
+    Again:
+        print("first\n");
+    Again:
+        print("second\n");
+    }
+}

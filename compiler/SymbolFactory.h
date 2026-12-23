@@ -51,7 +51,6 @@ namespace mana
 		std::shared_ptr<Symbol> CreateConstFloat(const std::string_view name, const float value);
 		std::shared_ptr<Symbol> CreateConstString(const std::string_view name, const std::string_view text);
 		std::shared_ptr<Symbol> CreateVariable(const std::string_view name, const std::shared_ptr<TypeDescriptor>& type, const bool staticVariable, const bool isBlockOpened, const bool isFunctionOpened);
-		std::shared_ptr<Symbol> CreateLabel(const std::string_view name);
 		std::shared_ptr<Symbol> CreateFunction(const std::string_view name, const bool isActorOrStructOpened);
 		std::shared_ptr<Symbol> CreateType(const std::string_view name, const std::shared_ptr<TypeDescriptor>& type);
 		void Destroy(const std::string_view name);

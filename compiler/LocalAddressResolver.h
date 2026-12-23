@@ -12,6 +12,8 @@
 #include "TypeDescriptor.h"
 #include <array>
 #include <memory>
+#include <string_view>
+#include <unordered_map>
 #include <vector>
 
 namespace mana
@@ -68,6 +70,15 @@ namespace mana
 		//! switchブロックの終了
 		void CloseSwitchBlock(void);
 
+		//! gotoの登録
+		void RegisterGoto(const std::shared_ptr<SyntaxNode>& node);
+
+		//! gotoのラベルの登録
+		void RegisterLabel(const std::shared_ptr<SyntaxNode>& node);
+
+		//! 関数の終わりで、gotoのジャンプ先を確定します
+		void ResolveLabels();
+
 	private:
 		/**
 		 * Begin a case or default label. The label removes the value of the switch from the stack,
@@ -83,6 +94,51 @@ namespace mana
 		 * 現在のswitchの値をスタックから取り除きます。
 		 */
 		void RemoveSwitchValue();
+
+		/**
+		 * Get the innermost lock block that contains the current position.
+		 * 現在の位置を含む、最も内側の lock ブロックを取得します。
+		 * @return	Start address of the block, or -1 outside of lock / ブロックの開始位置。lock の外なら -1
+		 */
+		int32_t GetCurrentLock() const;
+
+		/**
+		 * Position of a goto statement or a label.
+		 * goto文またはラベルの位置です。
+		 */
+		struct LabelPosition
+		{
+			/**
+			 * Node of the statement, for its name and error messages.
+			 * 文のノードです。名前とエラーメッセージに使います。
+			 */
+			std::shared_ptr<SyntaxNode> mNode;
+
+			/**
+			 * Address of the branch instruction, or the address that the label refers to.
+			 * 分岐命令のアドレス、またはラベルが指すアドレスです。
+			 */
+			int32_t mAddress;
+
+			/**
+			 * Innermost lock block that contains the statement. A goto cannot enter or leave it.
+			 * 文を含む最も内側の lock ブロックです。goto で出入りする事はできません。
+			 */
+			int32_t mLock;
+		};
+
+		/**
+		 * goto statements of the current function.
+		 * 現在の関数のgoto文です。
+		 */
+		std::vector<LabelPosition> mGotos;
+
+		/**
+		 * Labels of the current function. They are visible in the whole function, and they
+		 * have a namespace of their own, so that they do not clash with variables.
+		 * 現在の関数のラベルです。関数全体から参照でき、変数などの名前とは区別します。
+		 */
+		std::unordered_map<std::string_view, LabelPosition> mLabels;
 
 		std::shared_ptr<CodeBuffer> mCodeBuffer;
 		std::shared_ptr<CodeGenerator> mCodeGenerator;

@@ -8,6 +8,7 @@
 #include "LocalAddressResolver.h"
 #include "CodeGenerator.h"
 #include "ErrorHandler.h"
+#include "SemanticAnalyzer.h"
 
 namespace mana
 {
@@ -214,5 +215,45 @@ namespace mana
 		default:
 			MANA_BUG("Illegal type");
 		}
+	}
+
+	int32_t LocalAddressResolver::GetCurrentLock() const
+	{
+		for (int32_t i = mJumpChainTablePointer; i > 0; --i)
+		{
+			if (mJumpChainTable[i].mStatus == JumpChainStatus::Lock)
+				return mJumpChainTable[i].mStartAddress;
+		}
+		return -1;
+	}
+
+	void LocalAddressResolver::RegisterGoto(const std::shared_ptr<SyntaxNode>& node)
+	{
+		mGotos.push_back({ node, mCodeBuffer->AddOpecodeAndOperand(IntermediateLanguage::Branch), GetCurrentLock() });
+	}
+
+	void LocalAddressResolver::RegisterLabel(const std::shared_ptr<SyntaxNode>& node)
+	{
+		if (!mLabels.insert({ node->GetString(), { node, mCodeBuffer->GetSize(), GetCurrentLock() } }).second)
+			CompileError({ "label '", node->GetString(), "' already defined" });
+	}
+
+	void LocalAddressResolver::ResolveLabels()
+	{
+		for (const LabelPosition& position : mGotos)
+		{
+			SemanticAnalyzer::SetCurrentFileInformation(position.mNode);
+
+			const auto label = mLabels.find(position.mNode->GetString());
+			if (label == mLabels.end())
+				CompileError({ "label '", position.mNode->GetString(), "' used but not defined" });
+			else if (label->second.mLock != position.mLock)
+				CompileError({ "goto '", position.mNode->GetString(), "' cannot enter or leave a lock block" });
+			else
+				mCodeBuffer->ReplaceAddressAll(position.mAddress, label->second.mAddress);
+		}
+
+		mGotos.clear();
+		mLabels.clear();
 	}
 }

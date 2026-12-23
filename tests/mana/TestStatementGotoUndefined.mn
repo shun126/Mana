@@ -1,0 +1,13 @@
+/*
+ *  mana (script)
+ */
+
+// 存在しないラベルへの goto はエラーです
+
+actor TestStatementGotoUndefined
+{
+    action main()
+    {
+        goto Missing;
+    }
+}

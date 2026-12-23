@@ -1,0 +1,18 @@
+/*
+ *  mana (script)
+ */
+
+// goto で lock ブロックに出入りする事はできません
+
+actor TestStatementGotoLock
+{
+    action main()
+    {
+        lock
+        {
+            goto Out;
+        }
+    Out:
+        print("out\n");
+    }
+}

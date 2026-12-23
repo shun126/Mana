@@ -280,19 +280,6 @@ namespace mana
 		return symbol;
 	}
 
-	std::shared_ptr<Symbol> SymbolFactory::CreateLabel(const std::string_view name)
-	{
-		std::shared_ptr<Symbol> symbol = Lookup(name);
-		if(symbol == nullptr)
-		{
-			symbol = CreateSymbolWithLevel(name, Symbol::ClassTypeId::Label, 0/* TODO:mFunctionBlockLevel*/);
-			symbol->SetAddress(-1);
-			symbol->SetEtc(-1);
-		}
-
-		return symbol;
-	}
-
 	std::shared_ptr<Symbol> SymbolFactory::CreateFunction(const std::string_view name, const bool isActorOrStructOpened)
 	{
 		const Symbol::ClassTypeId classType = isActorOrStructOpened
@@ -586,7 +573,6 @@ TODO:
 			case Symbol::ClassTypeId::ConstantInteger:
 			case Symbol::ClassTypeId::ConstantFloat:
 			case Symbol::ClassTypeId::ConstantString:
-			case Symbol::ClassTypeId::Label:
 				break;
 			}
 		}
@@ -818,16 +804,6 @@ TODO:
 
 		if (isAction)
 			mDataBuffer->Set(node->GetString());
-
-		// gotoのジャンプ先を更新
-		EachBlock([this](const std::shared_ptr<Symbol>& symbol) {
-			if (symbol->GetClassTypeId() != Symbol::ClassTypeId::Label)
-				return;
-			if (symbol->GetAddress() < 0)
-				CompileError({ "label '", symbol->GetName(), "' used but not defined" });
-
-			mCodeBuffer->ReplaceAddressAll(symbol->GetEtc(), symbol->GetAddress());
-			});
 
 		// returnのジャンプ先を更新
 		mCodeBuffer->ReplaceAddressAll(mReturnAddressList, mCodeBuffer->GetSize());
@@ -1490,7 +1466,6 @@ TODO:
 		case Symbol::ClassTypeId::ConstantInteger:
 		case Symbol::ClassTypeId::ConstantFloat:
 		case Symbol::ClassTypeId::ConstantString:
-		case Symbol::ClassTypeId::Label:
 		default:
 			MANA_BUG("invalid class type detect");
 		}
