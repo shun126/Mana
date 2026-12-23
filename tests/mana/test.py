@@ -151,6 +151,21 @@ success('TestStatementIf.mn')
 success('TestStatementLoop.mn')
 success('TestStatementSwitch.mn')
 success('TestStatementWhile.mn')
+success('TestStringCompare.mn',
+	'literal: 1 0 0 1\n'
+	'not equal: 0 1\n'
+	'global: 1 1\n'
+	'function: 1 0\n'
+	'member: 0 1\n'
+	'unset: 0 0 1\n'
+	'if: ok\n'
+	'while: 3\n'
+	'switch: Alice\n'
+	'float: 2\n'
+	'locals: 1 3\n')
+fail('TestStringCompareMismatch.mn', 'incompatible type of operand')
+fail('TestStringCompareOrder.mn', 'string comparisons are limited to == and !=')
+fail('TestStringSwitchMismatch.mn', 'incompatible type of operand')
 success('TestStruct01.mn')
 success('TestStructMethod01.mn')
 success('TestStructNativeMethod.mn')

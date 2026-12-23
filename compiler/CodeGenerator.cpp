@@ -654,7 +654,7 @@ ARGUMENT_COMPLETE:
 	void CodeGenerator::AddCompareData(const IntermediateLanguage code, const std::shared_ptr<TypeDescriptor>& type) const
 	{
 		MANA_ASSERT(code == IntermediateLanguage::CompareEqualData || code == IntermediateLanguage::CompareNotEqualData);
-		MANA_ASSERT(type && type->Is(TypeDescriptor::Id::Struct));
+		MANA_ASSERT(type && (type->Is(TypeDescriptor::Id::Struct) || type->Is(TypeDescriptor::Id::Reference)));
 
 		std::string codes;
 		AppendDataLayout(codes, type);

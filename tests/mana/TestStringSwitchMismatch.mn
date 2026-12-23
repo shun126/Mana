@@ -1,0 +1,19 @@
+/*
+ *  mana (script)
+ */
+
+// switch の値と型が異なるラベルは使えません
+
+actor TestStringSwitchMismatch
+{
+    action main()
+    {
+        int value = 1;
+        switch (value)
+        {
+        case "one":
+            print("must not compile\n");
+            break;
+        }
+    }
+}

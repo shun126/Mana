@@ -1,0 +1,15 @@
+/*
+ *  mana (script)
+ */
+
+// string と他の型は比較できません
+
+actor TestStringCompareMismatch
+{
+    action main()
+    {
+        string name = "Bob";
+        if (name == 1)
+            print("must not compile\n");
+    }
+}

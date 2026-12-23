@@ -154,6 +154,7 @@ namespace mana
 				mCodeBuffer->AddOpecodeAndOperand(IntermediateLanguage::BranchNotEqual, p->mAddress);
 				break;
 
+			case TypeDescriptor::Id::Reference:
 			case TypeDescriptor::Id::Struct:
 			{
 				const auto size = p->mNode->GetTypeDescriptor()->GetMemorySize();
@@ -165,7 +166,6 @@ namespace mana
 			}
 
 			case TypeDescriptor::Id::Void:
-			case TypeDescriptor::Id::Reference:
 			case TypeDescriptor::Id::Array:
 			case TypeDescriptor::Id::Module:
 			case TypeDescriptor::Id::Nil:
@@ -193,6 +193,7 @@ namespace mana
 		case TypeDescriptor::Id::Int:
 		case TypeDescriptor::Id::Float:
 		case TypeDescriptor::Id::Actor:
+		case TypeDescriptor::Id::Reference:
 			mCodeBuffer->AddOpecode(IntermediateLanguage::Remove);
 			break;
 
@@ -201,7 +202,6 @@ namespace mana
 			break;
 
 		case TypeDescriptor::Id::Void:
-		case TypeDescriptor::Id::Reference:
 		case TypeDescriptor::Id::Array:
 		case TypeDescriptor::Id::Module:
 		case TypeDescriptor::Id::Nil:

@@ -50,8 +50,8 @@ namespace mana
 		void Expression(const std::shared_ptr<SyntaxNode>& tree, const int32_t enableAssign);
 
 		/**
-		 * Emit an instruction that compares two Struct values on the stack by their contents.
-		 * スタック上の2つのStructの値を、内容で比較する命令を出力します。
+		 * Emit an instruction that compares two Struct or string values on the stack by their contents.
+		 * スタック上の2つのStructまたはstringの値を、内容で比較する命令を出力します。
 		 * @param	code	CompareEqualData or CompareNotEqualData
 		 * @param	type	Type of the values / 値の型
 		 */

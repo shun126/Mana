@@ -56,6 +56,15 @@ string message = "Hello";
 
 文字列リテラルは `"` で囲みます。
 
+`==` と `!=` は、アドレスではなく文字列の内容を比較します。`switch` にも `string` を使えます。`<` などの演算子による大小比較はできません。
+
+```mana
+if (message == "Hello")
+    print("greeting\n");
+```
+
+代入していない `string` は、空文字列 `""` とは異なる値です。
+
 ## `Actor` 型
 
 Actor への参照を Function や native Function の引数として扱う場合、`Actor` 型を使用します。小文字の `actor` は Actor 宣言専用です。
