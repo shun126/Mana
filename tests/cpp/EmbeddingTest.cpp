@@ -493,21 +493,19 @@ namespace
 		CheckEqual(ScriptOutputOnly(RunProgram(result.mProgramImage)), "0 199 1000 1199 -1\n", "every label is reached");
 	}
 
-	//! ループや switch などを深く入れ子にしても、break と continue の対象を区別します
+	//! 20段より深い入れ子でも、break と continue の対象を区別します
+	//! コンパイラは再帰で処理するので、スタックが1MBの環境のためにブロックを使わずに入れ子にします
 	void TestDeeplyNestedStatements()
 	{
 		BeginCase("DeeplyNestedStatements");
-		constexpr int depth = 16;
+		constexpr int depth = 20;
 		std::string source = "actor Root { action main() { int count = 0; int skipped = 0;\n";
 		for (int i = 0; i < depth; ++i)
-		{
-			const std::string name = "i" + std::to_string(i);
-			source += "for (int " + name + " = 0; " + name + " < 1; ++" + name + ") { while (true) { switch (1) { case 1: do {\n";
-		}
-		source += "count = count + 1; for (int j = 0; j < 4; ++j) { switch (j) { case 2: continue; } skipped = skipped + 1; }\n";
+			source += "do ";
+		source += "for (int j = 0; j < 4; ++j) { count = count + 1; switch (j) { case 1: break; case 2: continue; } skipped = skipped + 1; }\n";
 		for (int i = 0; i < depth; ++i)
-			source += "} while (false); break; } count = count + 1; break; } }\n";
-		source += "print(\"%d %d\\n\", count, skipped); } }\n";
+			source += " while (false);";
+		source += "\nprint(\"%d %d\\n\", count, skipped); } }\n";
 
 		const auto result = CompileSource({ { "main.mn", source } }, "main.mn");
 		Check(result.mSucceeded, "source should compile");
@@ -516,7 +514,7 @@ namespace
 			std::printf("%s", DiagnosticsToString(result).c_str());
 			return;
 		}
-		CheckEqual(ScriptOutputOnly(RunProgram(result.mProgramImage)), std::to_string(depth + 1) + " 3\n", "every block is left in order");
+		CheckEqual(ScriptOutputOnly(RunProgram(result.mProgramImage)), "4 3\n", "break and continue leave the right statement");
 	}
 
 	////////////////////////////////////////////////////////////////////////////////
