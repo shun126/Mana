@@ -37,13 +37,6 @@ namespace mana
 		void PostResolverResolve(std::shared_ptr<SyntaxNode> node);
 
 	private:
-		struct UsingScope
-		{
-			std::vector<std::string_view> namespacePaths;
-			std::unordered_map<std::string_view, std::string_view> symbolAliases;
-		};
-
-		[[nodiscard]] std::string_view JoinQualifiedName(const std::string_view& left, const std::string_view& right) const;
 		[[nodiscard]] std::string_view GetCurrentNamespace() const;
 		[[nodiscard]] bool IsQualifiedName(const std::string_view& name) const;
 		[[nodiscard]] std::string_view GetLastSegment(const std::string_view& name) const;

@@ -1,0 +1,18 @@
+/*
+ *  mana (script)
+ */
+
+// 名前空間の変数は、using も修飾も無ければ見えません
+
+namespace A
+{
+    int gValue;
+}
+
+actor TestNamespaceScopeHidden
+{
+    action main()
+    {
+        gValue = 1;
+    }
+}

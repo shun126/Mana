@@ -144,6 +144,21 @@ fail('TestMissingFile.mn', 'unable to open')
 fail('TestReturnMissingValue.mn', 'missing return value')
 fail('TestReturnVoidValue.mn', 'meaningless return value specification')
 success('TestNamespaceFqn.mn')
+success('TestNamespaceScope.mn',
+	'function: 1 2 36 4\n'
+	'variable: 10 20 30 40\n'
+	'using: 24 5 7\n'
+	'static: 3 7\n'
+	'array: 6 8\n'
+	'struct: 9\n'
+	'local: 8 7\n'
+	'case: 3\n'
+	'units guard 50\n'
+	'units guard 50\n'
+	'units guard 50\n'
+	'locals: 1\n')
+fail('TestNamespaceScopeAmbiguous.mn', "ambiguous symbol reference 'gValue': A::gValue, B::gValue")
+fail('TestNamespaceScopeHidden.mn', "incomplete type name 'gValue'")
 success('TestStatement.mn')
 success('TestStatementDo.mn')
 success('TestStatementFor.mn')

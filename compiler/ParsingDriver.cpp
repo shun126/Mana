@@ -365,6 +365,20 @@ namespace mana
 		return GetStringPool()->Set(combined);
 	}
 
+	std::string_view ParsingDriver::GetLegacyActionReferenceName(const std::shared_ptr<SyntaxNode>& expression)
+	{
+		if (expression == nullptr)
+			return {};
+
+		const bool isName = expression->Is(SyntaxNode::Id::Identifier);
+		const bool isCallWithoutArguments = expression->Is(SyntaxNode::Id::Call) && expression->GetRightNode() == nullptr;
+		if (!isName && !isCallWithoutArguments)
+			return {};
+
+		const std::string_view name = expression->GetString();
+		return name.find("::") == std::string_view::npos ? std::string_view() : name;
+	}
+
 	// actor
 	std::shared_ptr<SyntaxNode> ParsingDriver::CreateActor(const std::string_view& identifier, const std::shared_ptr<SyntaxNode>& action)
 	{

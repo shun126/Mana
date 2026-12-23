@@ -684,15 +684,18 @@ DO_RECURSIVE:
 			break;
 
 		case SyntaxNode::Id::Namespace:
+			mGlobalSemanticAnalyzer->BeginNamespaceScope(node->GetString());
 			mLocalSemanticAnalyzer->BeginNamespaceScope(node->GetString());
 			GenerateCode(node->GetLeftNode(), enableLoad);
 			mLocalSemanticAnalyzer->EndNamespaceScope();
+			mGlobalSemanticAnalyzer->EndNamespaceScope();
 			MANA_ASSERT(node->GetRightNode() == nullptr);
 			MANA_ASSERT(node->GetBodyNode() == nullptr);
 			break;
 
 		case SyntaxNode::Id::Using:
 			mLocalSemanticAnalyzer->PostResolverResolve(node);
+			mGlobalSemanticAnalyzer->AddUsingToNamespaceScope(node);
 			MANA_ASSERT(node->GetLeftNode() == nullptr);
 			MANA_ASSERT(node->GetRightNode() == nullptr);
 			MANA_ASSERT(node->GetBodyNode() == nullptr);

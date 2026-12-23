@@ -1,0 +1,162 @@
+/*
+ *  mana (script)
+ */
+
+// 関数と変数の名前も、名前空間ごとに区別します
+
+const int kCount = 2;
+int gLevel;
+
+int describe()
+{
+    return 1;
+}
+
+actor Guard
+{
+    action talk()
+    {
+        print("global guard\n");
+    }
+}
+
+namespace Units
+{
+    const int kCount = 3;
+    int gLevel;
+    int gList[kCount];
+    Actor gLeader;
+
+    static
+    {
+        int sTotal;
+    }
+
+    struct Position
+    {
+        int x;
+    }
+
+    int describe()
+    {
+        return 2;
+    }
+
+    // 引数の型も、同じ名前空間の物を使えます
+    int getX(Position position)
+    {
+        return position.x;
+    }
+
+    int factorial(int value)
+    {
+        if (value < 2)
+            return 1;
+        return value * factorial(value - 1);
+    }
+
+    actor Guard
+    {
+        int gLevel;
+
+        action talk()
+        {
+            // アクターの変数は、名前空間の変数を隠します
+            gLevel = 50;
+            print("units guard %d\n", gLevel);
+        }
+    }
+
+    namespace Elite
+    {
+        int gLevel;
+
+        // 内側の名前を優先し、無ければ外側の名前空間を探します
+        int describe()
+        {
+            gLevel = 30;
+            sTotal = sTotal + kCount;
+            return gLevel + factorial(3);
+        }
+
+        actor Captain
+        {
+            action talk()
+            {
+                await(1, Guard->talk());
+            }
+        }
+    }
+}
+
+namespace Items
+{
+    int gLevel;
+    int gPrice;
+
+    int describe()
+    {
+        return 4;
+    }
+
+    int getPrice(int gPrice)
+    {
+        return gPrice;
+    }
+}
+
+namespace User
+{
+    using Items;
+
+    int buy()
+    {
+        gPrice = 7;
+        return gPrice;
+    }
+}
+
+using Units;
+using Items;
+
+actor TestNamespaceScope
+{
+    action main()
+    {
+        int first = 1;
+
+        // グローバルな名前は、using で取り込んだ名前より優先します
+        gLevel = 10;
+        Units::gLevel = 20;
+        Items::gLevel = 40;
+        print("function: %d %d %d %d\n", describe(), Units::describe(), Units::Elite::describe(), Items::describe());
+        print("variable: %d %d %d %d\n", gLevel, Units::gLevel, Units::Elite::gLevel, Items::gLevel);
+        print("using: %d %d %d\n", factorial(4), getPrice(5), User::buy());
+        print("static: %d %d\n", sTotal, gPrice);
+
+        int values[Units::kCount];
+        values[2] = 6;
+        gList[2] = values[2] + kCount;
+        print("array: %d %d\n", values[2], Units::gList[2]);
+
+        Units::Position position;
+        position.x = 9;
+        print("struct: %d\n", Units::getX(position));
+
+        // ローカル変数は、名前空間の名前を隠します
+        int gPrice = 8;
+        print("local: %d %d\n", gPrice, Items::gPrice);
+
+        switch (3)
+        {
+        case Units::kCount:
+            print("case: %d\n", Units::kCount);
+        }
+
+        await(1, Units::Guard->talk());
+        await(1, Units::Elite::Captain->talk());
+        gLeader = Units::Guard;
+        await(1, Units::gLeader->talk());
+        print("locals: %d\n", first);
+    }
+}

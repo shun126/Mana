@@ -59,6 +59,13 @@ namespace mana
 		static std::shared_ptr<SyntaxNode> CreateUsing(const std::string_view& name);
 		std::string_view CreateQualifiedName(const std::string_view& left, const std::string_view& right);
 
+		/**
+		 * Get the name of a deprecated action reference, "Actor::action" or "Actor::action()".
+		 * 非推奨のアクション参照 "Actor::action" または "Actor::action()" の名前を取得します。
+		 * @return	Name with "::", or an empty string for other expressions / "::" を含む名前。それ以外の式なら空文字列
+		 */
+		static std::string_view GetLegacyActionReferenceName(const std::shared_ptr<SyntaxNode>& expression);
+
 		// declaration
 		std::shared_ptr<SyntaxNode> CreateConstantNode(const std::string_view& identifier, const int_t value);
 		std::shared_ptr<SyntaxNode> CreateConstantNode(const std::string_view& identifier, const bool value);

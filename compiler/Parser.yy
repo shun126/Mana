@@ -428,7 +428,7 @@ primary			: '-' expression %prec tUMINUS
 					{ $$ = mParsingDriver->CreateComplement1($2); }
 				| tSIZEOF '(' variable_type ')'
 					{ $$ = mParsingDriver->CreateSizeOf($3); }
-				| tIDENTIFIER '(' arg_calls ')'
+				| qualified_name '(' arg_calls ')'
 					{ $$ = mParsingDriver->CreateCall($1, $3); }
 				| constant
 				| left_hand
@@ -460,7 +460,7 @@ left_hand		: left_hand '.' tIDENTIFIER
 					{ $$ = mParsingDriver->CreateMemberFunction($1, $3, $5); }
 				| left_hand '[' expression ']'
 					{ $$ = mParsingDriver->CreateArray($1, $3); }
-				| tIDENTIFIER
+				| qualified_name
 					{ $$ = mParsingDriver->CreateIdentifier($1); }
 				| tTHIS
 					{ $$ = mParsingDriver->CreateThis(); }
@@ -479,23 +479,28 @@ action_ref		: expression tARROW tIDENTIFIER optional_empty_parens
 						$$.actor = $1;
 						$$.action = $3;
 					}
-				| qualified_name tARROW tIDENTIFIER optional_empty_parens
+				| expression
 					{
-						$$.actor = mParsingDriver->CreateIdentifier($1);
-						$$.action = $3;
-					}
-				| qualified_name tDC tIDENTIFIER optional_empty_parens
-					{
-						if ($1.find("::") != std::string_view::npos)
+						// Actor::action と Actor::action() は、名前空間で修飾した変数や関数と同じ形をしています
+						const std::string_view name = mParsingDriver->GetLegacyActionReferenceName($1);
+						if (name.empty())
 						{
-							mana::CompileError({ "legacy action reference cannot use namespace '", $1, "'" });
+							mana::CompileError("action reference must be written as 'actor->action'");
+							YYABORT;
+						}
+
+						const size_t delimiter = name.rfind("::");
+						const std::string_view actorName = name.substr(0, delimiter);
+						if (actorName.find("::") != std::string_view::npos)
+						{
+							mana::CompileError({ "legacy action reference cannot use namespace '", actorName, "'" });
 						}
 						else
 						{
-							mana::CompileWarning({ "legacy action reference '", $1, "::", $3, "' is deprecated. Use '->' instead." });
+							mana::CompileWarning({ "legacy action reference '", name, "' is deprecated. Use '->' instead." });
 						}
-						$$.actor = mParsingDriver->CreateIdentifier($1);
-						$$.action = $3;
+						$$.actor = mParsingDriver->CreateIdentifier(actorName);
+						$$.action = name.substr(delimiter + 2);
 						$$.legacy = true;
 					}
 				;
@@ -555,7 +560,7 @@ variable_sizes	: variable_size
 				;
 variable_size	: '[' tDIGIT ']'
 					{ $$ = 	mParsingDriver->CreateVariableSizeNode($2); }
-				| '[' tIDENTIFIER ']'
+				| '[' qualified_name ']'
 					{ $$ = 	mParsingDriver->CreateVariableSizeNode($2); }
 				;
 %%
