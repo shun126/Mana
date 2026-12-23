@@ -13,6 +13,7 @@
 #include "common/DataLayout.h"
 
 #include <bitset>
+#include <cstddef>
 #include <map>
 #include <string>
 #include <unordered_map>
@@ -82,6 +83,18 @@ namespace mana
 		std::shared_ptr<VM> GetVirtualMachine() const;
 		[[nodiscard]] bool IsCommandInitialized() const;
 		[[nodiscard]] bool IsCommandRepeat() const;
+
+		/**
+		 * Whether a native function that repeats is called for the first time after an interrupt ended.
+		 * Use it to issue work again that the interrupting action may have changed, such as a movement.
+		 * It is true for one call only. IsCommandInitialized() stays true, so time limits are not reset.
+		 * 繰り返し中の外部関数が、割り込みの終了後に初めて呼ばれたかを取得します。
+		 * 移動など、割り込んだアクションが変更した可能性のある処理を出し直すために使います。
+		 * trueになるのは1回の呼び出しだけです。IsCommandInitialized() は true のままなので、
+		 * 制限時間などはリセットされません。
+		 * @return	True in the first call after an interrupt / 割り込み後の最初の呼び出しなら true
+		 */
+		[[nodiscard]] bool IsCommandResumed() const;
 		[[nodiscard]] bool IsRunning() const;
 		void Repeat(const bool initialComplete);
 		void Delay(double seconds);
@@ -131,6 +144,7 @@ namespace mana
 				Repeat,			//!< リピートフラグ
 				Suspend,		//!< サスペンドフラグ
 				Synchronized,	//!< 同期フラグ
+				Resumed,		//!< 命令の繰り返し中に割り込まれ、再開したフラグ
 			};
 		};
 
@@ -161,6 +175,83 @@ namespace mana
 			}
 		};
 
+		/**
+		 * Remembers which instruction is calling a native function, and restores the previous state
+		 * when it is destroyed. A native function can raise an interrupt on its own actor, which
+		 * changes mPc and mInterruptPriority before the call has been completed.
+		 * 外部関数を呼び出している命令を記録し、破棄されるときに以前の状態へ戻します。
+		 * 外部関数は自分のアクターに割り込みをかけられるため、呼び出しが完了する前に
+		 * mPc と mInterruptPriority が変わることがあります。
+		 */
+		class NativeCallScope final
+		{
+		public:
+			/**
+			 * Record the current instruction as the caller.
+			 * 現在の命令を呼び出し元として記録します。
+			 */
+			explicit NativeCallScope(Actor& actor);
+
+			/**
+			 * Hide the caller while the actor runs other instructions, for example in SyncCall().
+			 * Those instructions consume Repeat and Suspend of the caller when they return to it,
+			 * so both are restored afterwards.
+			 * SyncCall() などでアクターが別の命令を実行する間、呼び出し元を隠します。
+			 * それらの命令は、呼び出し元へ戻るときに Repeat と Suspend を消費するので、
+			 * 終了後に両方を元へ戻します。
+			 */
+			NativeCallScope(Actor& actor, std::nullptr_t);
+
+			NativeCallScope(const NativeCallScope&) = delete;
+			NativeCallScope& operator=(const NativeCallScope&) = delete;
+			~NativeCallScope();
+
+			/**
+			 * Address of the call instruction.
+			 * 呼び出し命令のアドレスです。
+			 */
+			const address_t mPc;
+
+			/**
+			 * Priority of the action that called the native function.
+			 * 外部関数を呼び出したアクションの優先度です。
+			 */
+			const int32_t mPriority;
+
+		private:
+			/**
+			 * Actor that this scope belongs to.
+			 * このスコープが属するアクターです。
+			 */
+			Actor& mActor;
+
+			/**
+			 * Scope to restore.
+			 * 元に戻すスコープです。
+			 */
+			const NativeCallScope* const mPrevious;
+
+			/**
+			 * Whether to restore Repeat of the hidden caller.
+			 * 隠した呼び出し元の Repeat を元へ戻すかを示します。
+			 */
+			bool mRestoreRepeat = false;
+
+			/**
+			 * Whether to restore Suspend of the hidden caller.
+			 * 隠した呼び出し元の Suspend を元へ戻すかを示します。
+			 */
+			bool mRestoreSuspend = false;
+		};
+
+		/**
+		 * Get the priority of the action whose command is being executed. In a native function this is
+		 * the calling action, even after the function has raised an interrupt.
+		 * 命令を実行しているアクションの優先度を取得します。外部関数の中では、割り込みを
+		 * かけた後でも、呼び出し元のアクションの優先度です。
+		 */
+		[[nodiscard]] int32_t GetCommandPriority() const;
+
 		std::weak_ptr<VM> mVM;
 		std::unordered_map <std::string_view, uint32_t> mActions;
 		/**
@@ -175,6 +266,12 @@ namespace mana
 		Buffer mVariable;
 		address_t mPc = Nil;									//!< プログラムカウンタ
 		int32_t mInterruptPriority = LowestInterruptPriority;	//!< 割り込みレベル
+		/**
+		 * Native call in progress, or nullptr.
+		 * 実行中の外部関数の呼び出しです。無い場合は nullptr です。
+		 */
+		const NativeCallScope* mNativeCall = nullptr;
+
 		std::bitset<8> mFlag = 0;
 		enum class Flag : uint8_t
 		{

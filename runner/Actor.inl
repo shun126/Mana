@@ -186,6 +186,9 @@ namespace mana
 
 		std::shared_ptr<VM> vm = mVM.lock();
 
+		// 外部関数の中の SyncCall から呼ばれた場合、ここで実行する命令はその外部関数のものではありません
+		const NativeCallScope noNativeCall(*this, nullptr);
+
 		size_t timer = 0;
 		do {
 			mFlag.reset(static_cast<uint8_t>(Flag::Requested));
@@ -214,6 +217,7 @@ namespace mana
 			{
 				mPc += GetInstructionSize(mVM.lock()->mInstructionPool, mPc);
 				currentInterrupt.mFlag.reset(static_cast<uint8_t>(Interrupt::Flag::Initialized));
+				currentInterrupt.mFlag.reset(static_cast<uint8_t>(Interrupt::Flag::Resumed));
 			}
 
 			if (currentInterrupt.mFlag.test(static_cast<uint8_t>(Interrupt::Flag::Suspend)))
@@ -483,6 +487,10 @@ namespace mana
 			// 次回のTickでプログラムカウンターを加算しない
 			interrupt->mFlag.set(static_cast<uint8_t>(Interrupt::Flag::Repeat));
 
+			// 繰り返し中の命令に、割り込みから再開した事を知らせます
+			if (interrupt->mFlag.test(static_cast<uint8_t>(Interrupt::Flag::Initialized)))
+				interrupt->mFlag.set(static_cast<uint8_t>(Interrupt::Flag::Resumed));
+
 			// SyncCall中ならばTickを抜ける
 			if (inSyncCall)
 				yield();
@@ -539,7 +547,7 @@ namespace mana
 
 	inline int32_t Actor::GetArgumentCount() const
 	{
-		return GetArgumentCountByAddress(mPc);
+		return GetArgumentCountByAddress(mNativeCall ? mNativeCall->mPc : mPc);
 	}
 
 	// argumentDefinitionCount
@@ -666,7 +674,7 @@ namespace mana
 
 	inline std::string_view Actor::GetFunctionName() const
 	{
-		return std::string_view(mVM.lock()->GetStringFromMemory(mPc + 1));
+		return std::string_view(mVM.lock()->GetStringFromMemory((mNativeCall ? mNativeCall->mPc : mPc) + 1));
 	}
 #endif
 
@@ -675,17 +683,74 @@ namespace mana
 		return mVM.lock();
 	}
 
+	inline Actor::NativeCallScope::NativeCallScope(Actor& actor)
+		: mPc(actor.mPc)
+		, mPriority(actor.mInterruptPriority)
+		, mActor(actor)
+		, mPrevious(actor.mNativeCall)
+	{
+		mActor.mNativeCall = this;
+	}
+
+	inline Actor::NativeCallScope::NativeCallScope(Actor& actor, std::nullptr_t)
+		: mPc(actor.mPc)
+		, mPriority(actor.mInterruptPriority)
+		, mActor(actor)
+		, mPrevious(actor.mNativeCall)
+	{
+		if (mPrevious)
+		{
+			const auto caller = mActor.mInterrupts.find(mPrevious->mPriority);
+			if (caller != mActor.mInterrupts.end())
+			{
+				mRestoreRepeat = caller->second.mFlag.test(static_cast<uint8_t>(Interrupt::Flag::Repeat));
+				mRestoreSuspend = caller->second.mFlag.test(static_cast<uint8_t>(Interrupt::Flag::Suspend));
+			}
+		}
+		mActor.mNativeCall = nullptr;
+	}
+
+	inline Actor::NativeCallScope::~NativeCallScope()
+	{
+		mActor.mNativeCall = mPrevious;
+
+		if (mRestoreRepeat || mRestoreSuspend)
+		{
+			const auto caller = mActor.mInterrupts.find(mPrevious->mPriority);
+			if (caller != mActor.mInterrupts.end())
+			{
+				if (mRestoreRepeat)
+					caller->second.mFlag.set(static_cast<uint8_t>(Interrupt::Flag::Repeat));
+				if (mRestoreSuspend)
+					caller->second.mFlag.set(static_cast<uint8_t>(Interrupt::Flag::Suspend));
+			}
+		}
+	}
+
+	inline int32_t Actor::GetCommandPriority() const
+	{
+		return mNativeCall ? mNativeCall->mPriority : mInterruptPriority;
+	}
+
 	inline bool Actor::IsCommandInitialized() const
 	{
-		const auto interrupt = mInterrupts.find(mInterruptPriority);
+		const auto interrupt = mInterrupts.find(GetCommandPriority());
 		if (interrupt == mInterrupts.end())
 			return false;
 		return interrupt->second.mFlag.test(static_cast<uint8_t>(Interrupt::Flag::Initialized));
 	}
 
+	inline bool Actor::IsCommandResumed() const
+	{
+		const auto interrupt = mInterrupts.find(GetCommandPriority());
+		if (interrupt == mInterrupts.end())
+			return false;
+		return interrupt->second.mFlag.test(static_cast<uint8_t>(Interrupt::Flag::Resumed));
+	}
+
 	inline bool Actor::IsCommandRepeat() const
 	{
-		const auto interrupt = mInterrupts.find(mInterruptPriority);
+		const auto interrupt = mInterrupts.find(GetCommandPriority());
 		if (interrupt == mInterrupts.end())
 			return false;
 		return interrupt->second.mFlag.test(static_cast<uint8_t>(Interrupt::Flag::Repeat));
@@ -700,7 +765,7 @@ namespace mana
 
 	inline void Actor::Repeat(const bool initialComplete)
 	{
-		const auto interruptIterator = mInterrupts.find(mInterruptPriority);
+		const auto interruptIterator = mInterrupts.find(GetCommandPriority());
 		if (interruptIterator == mInterrupts.end())
 			return;
 		auto& interrupt = interruptIterator->second;
@@ -716,7 +781,7 @@ namespace mana
 	{
 		if (!std::isfinite(seconds) || seconds < 0)
 			throw std::invalid_argument("delay seconds must be finite and nonnegative");
-		auto& interrupt = mInterrupts.at(mInterruptPriority);
+		auto& interrupt = mInterrupts.at(GetCommandPriority());
 		const double now = mVM.lock()->GetElapsedSeconds();
 		if (!IsCommandInitialized())
 		{
@@ -755,6 +820,7 @@ namespace mana
 
 	inline void Actor::yield()
 	{
+		// Rollback や Request からも呼ばれるので、呼び出し元ではなく実行中のアクションを対象にします
 		const auto interruptIterator = mInterrupts.find(mInterruptPriority);
 		if (interruptIterator == mInterrupts.end())
 			return;
@@ -1493,6 +1559,9 @@ namespace mana
 		const uint32_t lastPc = self.mPc;
 		const int32_t lastInterruptPriority = self.mInterruptPriority;
 
+		// 外部関数が自分のアクターに割り込みをかけても、呼び出し元の状態を参照できるようにします
+		const NativeCallScope nativeCall(self);
+
 		// 外部関数の実行
 		const char* functionName = vm->GetStringFromMemory(self.mPc + 1);
 		if (const auto function = vm->FindFunction(functionName))
@@ -1514,12 +1583,13 @@ namespace mana
 
 		if (self.IsRunning())
 		{
-			if (!self.IsCommandRepeat())
+			// 外部関数が Rollback した場合、呼び出し元のアクションは終了し、スタックも戻っています
+			const bool callerIsActive = self.mInterrupts.find(lastInterruptPriority) != self.mInterrupts.end();
+
+			if (callerIsActive && !self.IsCommandRepeat())
 			{
 				const auto bHasReturnValue = self.HasReturnValue(lastPc);
-				const auto nNumberOfArguments = self.GetArgumentCountByAddress(lastPc);
-				const auto
-				nSizeOfArguments = self.GetArgumentSize(lastPc);
+				const auto nSizeOfArguments = self.GetArgumentSize(lastPc);
 
 				// スタックに入っているパラメータをpopする
 				self.mStack.Remove(nSizeOfArguments);
@@ -1562,20 +1632,33 @@ namespace mana
 				// 外部関数内でreq系の命令が実行された場合、スタックの状態を修正する
 				if (self.mInterruptPriority > lastInterruptPriority)
 				{
+					// この命令は完了したので、呼び出し元は次の命令から再開します
 					const auto lastInterruptIterator = self.mInterrupts.find(lastInterruptPriority);
 					if (lastInterruptIterator != self.mInterrupts.end())
 					{
-						// TODO:即値を使わないで下さい
-						lastInterruptIterator->second.mAddress = lastPc + 4 + 2 + 2 + 1 + (nNumberOfArguments * sizeof(int16_t));
+						lastInterruptIterator->second.mAddress = lastPc + GetInstructionSize(vm->mInstructionPool, lastPc);
+						lastInterruptIterator->second.mFlag.reset(static_cast<uint8_t>(Interrupt::Flag::Initialized));
 					}
-					const auto interruptIterator = self.mInterrupts.find(self.mInterruptPriority);
-					if (interruptIterator != self.mInterrupts.end())
-					{
-						interruptIterator->second.mStackPointer = self.mStack.GetSize();
-						interruptIterator->second.mFlag.set(static_cast<uint8_t>(Interrupt::Flag::Repeat));
-					}
+
+					// 外部関数の中で予約された割り込みは、引数と戻り値を片付けた後のスタックへ戻ります
+					for (auto iterator = self.mInterrupts.upper_bound(lastInterruptPriority); iterator != self.mInterrupts.end(); ++iterator)
+						iterator->second.mStackPointer = self.mStack.GetSize();
 				}
 			}
+
+			// 切り替わった先のアクションは、まだ現在の命令を実行していないので、読み飛ばさないようにします
+			// 外部関数の中の SyncCall が、予約された割り込みの Repeat を消費している事があります
+			if (self.mInterruptPriority != lastInterruptPriority)
+			{
+				const auto activeIterator = self.mInterrupts.find(self.mInterruptPriority);
+				if (activeIterator != self.mInterrupts.end())
+					activeIterator->second.mFlag.set(static_cast<uint8_t>(Interrupt::Flag::Repeat));
+			}
+
+			// 再開した事を知らせるのは、再開後の最初の呼び出しだけです
+			const auto callerIterator = self.mInterrupts.find(lastInterruptPriority);
+			if (callerIterator != self.mInterrupts.end())
+				callerIterator->second.mFlag.reset(static_cast<uint8_t>(Interrupt::Flag::Resumed));
 		}
 	}
 
