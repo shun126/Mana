@@ -1,0 +1,25 @@
+/*
+ *  mana (script)
+ */
+
+struct Pair
+{
+    int x;
+    int y;
+}
+
+Pair makePair()
+{
+    Pair pair;
+    return pair;
+}
+
+// Actor のメンバー変数は、宣言時に初期化できません
+actor TestVariableInitializerMember
+{
+    Pair mPair = makePair();
+
+    action main()
+    {
+    }
+}

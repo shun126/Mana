@@ -1178,17 +1178,12 @@ std::shared_ptr<SyntaxNode> ParsingDriver::CreateAwait(const std::shared_ptr<Syn
 		if (expression)
 		{
 			MANA_ASSERT(variableType);
-			MANA_ASSERT(variableType->GetTypeDescriptor());
 			MANA_ASSERT(declarator);
 			MANA_ASSERT(declarator->GetString().data());
 
-			const std::shared_ptr<SyntaxNode> identifierNode = CreateIdentifier(declarator->GetString());
-			identifierNode->Set(variableType->GetTypeDescriptor());
-
-			const std::shared_ptr<SyntaxNode> assignNode = CreateAssign(identifierNode, expression);
-			assignNode->Set(variableType->GetTypeDescriptor());
-
-			node->SetBodyNode(assignNode);
+			// Struct などの型名は、この時点では解決されていません。
+			// 代入の型は、宣言した変数のシンボルから意味解析で決まります。
+			node->SetBodyNode(CreateAssign(CreateIdentifier(declarator->GetString()), expression));
 		}
 		return node;
 	}

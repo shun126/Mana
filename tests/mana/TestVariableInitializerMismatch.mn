@@ -1,0 +1,23 @@
+/*
+ *  mana (script)
+ */
+
+struct Pair
+{
+    int x;
+    int y;
+}
+
+struct Other
+{
+    float value;
+}
+
+actor TestVariableInitializerMismatch
+{
+    action main()
+    {
+        Other other;
+        Pair pair = other;
+    }
+}
