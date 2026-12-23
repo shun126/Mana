@@ -194,6 +194,20 @@ success('TestNamespaceFqn.mn')
 success('TestStatement.mn')
 success('TestStatementDo.mn')
 success('TestStatementFor.mn')
+success('TestStatementGoto.mn',
+	'forward: 1 2\n'
+	'backward: 10\n'
+	'loops: 8 125\n'
+	'switch: 101 102 103\n'
+	'same: 5\n'
+	'same: 2\n'
+	'end: 7\n'
+	'lock: 3\n'
+	'waits: 100\n'
+	'locals: 1 2\n')
+fail('TestStatementGotoDuplicate.mn', "label 'Again' already defined")
+fail('TestStatementGotoLock.mn', "goto 'Out' cannot enter or leave a lock block")
+fail('TestStatementGotoUndefined.mn', "label 'Missing' used but not defined")
 success('TestStatementIf.mn')
 success('TestStatementLoop.mn')
 success('TestStatementSwitch.mn')

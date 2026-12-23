@@ -874,6 +874,7 @@ DO_RECURSIVE:
 					mSymbolFactory->OpenFunction(node, true);
 					GenerateCode(node->GetLeftNode(), enableLoad);
 					mSymbolFactory->CloseFunction(node, true);
+					mLocalAddressResolver->ResolveLabels();
 				}
 				mFunctionSymbolEntryPointer = nullptr;
 			}
@@ -964,6 +965,7 @@ DO_RECURSIVE:
 				mSymbolFactory->CloseFunction(node, false);
 			}
 			mSymbolFactory->CloseBlock();
+			mLocalAddressResolver->ResolveLabels();
 
 			mFunctionSymbolEntryPointer = nullptr;
 		}
@@ -1106,10 +1108,7 @@ DO_RECURSIVE:
 			MANA_ASSERT(node->GetLeftNode() == nullptr);
 			MANA_ASSERT(node->GetRightNode() == nullptr);
 			MANA_ASSERT(node->GetBodyNode() == nullptr);
-			{
-				std::shared_ptr<Symbol> symbol = mSymbolFactory->CreateLabel(node->GetString());
-				symbol->SetEtc(mCodeBuffer->AddOpecodeAndOperand(IntermediateLanguage::Branch, symbol->GetEtc()));
-			}
+			mLocalAddressResolver->RegisterGoto(node);
 			break;
 
 		case SyntaxNode::Id::Halt:
@@ -1139,10 +1138,7 @@ DO_RECURSIVE:
 			MANA_ASSERT(node->GetLeftNode() == nullptr);
 			MANA_ASSERT(node->GetRightNode() == nullptr);
 			MANA_ASSERT(node->GetBodyNode() == nullptr);
-			{
-				std::shared_ptr<Symbol> symbol = mSymbolFactory->CreateLabel(node->GetString());
-				symbol->SetAddress(mCodeBuffer->GetSize());
-			}
+			mLocalAddressResolver->RegisterLabel(node);
 			break;
 
 		case SyntaxNode::Id::Lock:

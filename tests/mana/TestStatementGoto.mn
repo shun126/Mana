@@ -1,0 +1,145 @@
+/*
+ *  mana (script)
+ */
+
+// goto は、同じ関数の中のどのラベルへも移動できます
+
+int gValue;
+
+int forward(int value)
+{
+    if (value > 3)
+        goto Large;
+    return 1;
+
+Large:
+    return 2;
+}
+
+int backward(int count)
+{
+    int sum = 0;
+Retry:
+    sum = sum + count;
+    count = count - 1;
+    if (count > 0)
+        goto Retry;
+    return sum;
+}
+
+// 入れ子のブロックやループの外へ移動します
+int leaveLoops(int limit)
+{
+    int count = 0;
+    for (int y = 0; y < 5; ++y)
+    {
+        for (int x = 0; x < 5; ++x)
+        {
+            int local = x + y;
+            count = count + 1;
+            while (true)
+            {
+                if (count == limit)
+                    goto Found;
+                if (local >= 0)
+                    break;
+            }
+        }
+    }
+    return 0;
+
+Found:
+    return count;
+}
+
+int leaveSwitch(int value)
+{
+    int count = 0;
+Again:
+    count = count + 1;
+    switch (value)
+    {
+    case 1:
+        goto Done;
+    case 2:
+        value = 1;
+        goto Again;
+    default:
+        value = 2;
+        goto Again;
+    }
+    return 0;
+
+Done:
+    return count;
+}
+
+// 別の関数と同じ名前や、変数、関数、型と同じ名前も使えます
+void sameNames()
+{
+    int Done = 5;
+    goto Done;
+    print("must not run\n");
+
+Done:
+    print("same: %d\n", Done);
+    goto gValue;
+    print("must not run\n");
+
+gValue:
+    goto forward;
+    print("must not run\n");
+
+forward:
+    print("same: %d\n", forward(4));
+}
+
+// 使わないラベルと、関数の最後のラベルです
+void labelAtEnd(int value)
+{
+Unused:
+    if (value == 0)
+        goto End;
+    print("end: %d\n", value);
+End:
+}
+
+actor TestStatementGoto
+{
+    action main()
+    {
+        int first = 1;
+        int last = 2;
+
+        goto Start;
+        print("must not run\n");
+
+Start:
+        print("forward: %d %d\n", forward(1), forward(5));
+        print("backward: %d\n", backward(4));
+        print("loops: %d %d\n", leaveLoops(8), 100 + leaveLoops(25));
+        print("switch: %d %d %d\n", 100 + leaveSwitch(1), 100 + leaveSwitch(2), 100 + leaveSwitch(3));
+        sameNames();
+        labelAtEnd(0);
+        labelAtEnd(7);
+
+        lock
+        {
+            int count = 0;
+        Inside:
+            count = count + 1;
+            if (count < 3)
+                goto Inside;
+            print("lock: %d\n", count);
+        }
+
+        int waits = 0;
+    Wait:
+        waits = waits + 1;
+        yield();
+        if (waits < 100)
+            goto Wait;
+        print("waits: %d\n", waits);
+        print("locals: %d %d\n", first, last);
+    }
+}

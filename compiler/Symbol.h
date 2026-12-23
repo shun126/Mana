@@ -36,7 +36,6 @@ namespace mana
 			ConstantInteger,
 			ConstantFloat,
 			ConstantString,
-			Label,
 		};
 
 		static const std::string_view& GetClassTypeName(const ClassTypeId id)
@@ -54,7 +53,6 @@ namespace mana
 				std::string_view("constant integer"),
 				std::string_view("constant real"),
 				std::string_view("constant string"),
-				std::string_view("label"),
 			};
 			return Names[static_cast<size_t>(id)];
 		}

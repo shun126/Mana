@@ -167,7 +167,15 @@ Done:
 }
 ```
 
-A `goto` to a label that doesn't exist is a name resolution error at compile time.
+A label is visible in the whole Function or Action that contains it, so a `goto` can also leave nested blocks, loops, and `switch`. Labels are separate from the names of variables and Functions.
+
+Declarations that a `goto` skips are not executed, so the initial values of their variables are not set.
+
+The following are errors at compile time:
+
+- a `goto` to a label that doesn't exist in the same Function or Action
+- two labels with the same name in one Function or Action
+- a `goto` that enters or leaves a `lock` block
 
 Where ordinary branches and loops can express it, we recommend preferring structured control statements such as `if`, `switch`, `while` and `for`.
 
