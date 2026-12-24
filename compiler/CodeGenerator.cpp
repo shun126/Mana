@@ -418,16 +418,25 @@ ARGUMENT_COMPLETE:
 	 */
 	void CodeGenerator::ConditionCheck(const std::shared_ptr<SyntaxNode>& tree)
 	{
-		if (tree)
-		{
-			if (tree->Is(SyntaxNode::Id::Assign))
-			{
-				// 条件判定に代入文は使用できない
-				CompileError("can't assign expression in condition");
-			}
+		if (tree == nullptr)
+			return;
 
+		switch (tree->GetId())
+		{
+		case SyntaxNode::Id::AssignValue:
+			// `==` の書き間違いを防ぐため、代入した値をそのまま真偽値として使うことはできません
+			CompileError("can't assign expression in condition");
+			break;
+
+		case SyntaxNode::Id::LogicalAnd:
+		case SyntaxNode::Id::LogicalOr:
+		case SyntaxNode::Id::LogicalNot:
 			ConditionCheck(tree->GetLeftNode());
 			ConditionCheck(tree->GetRightNode());
+			break;
+
+		default:
+			break;
 		}
 	}
 
@@ -685,6 +694,105 @@ ARGUMENT_COMPLETE:
 		}
 	}
 
+	void CodeGenerator::DuplicateValue(const std::shared_ptr<TypeDescriptor>& type) const
+	{
+		if (type->Is(TypeDescriptor::Id::Array) || type->Is(TypeDescriptor::Id::Struct))
+			mCodeBuffer->AddOpecodeAndOperand(IntermediateLanguage::DuplicateData, type->GetMemorySize());
+		else
+			mCodeBuffer->AddOpecode(IntermediateLanguage::Duplicate);
+	}
+
+	bool CodeGenerator::IsCompoundAssign(const std::shared_ptr<SyntaxNode>& assign)
+	{
+		// 代入先は演算の左オペランドです。演算の結果は、型変換のノードに包まれていることがあります
+		std::shared_ptr<SyntaxNode> node = assign->GetRightNode();
+		while (node && node->IsNot(SyntaxNode::Id::CompoundTarget))
+			node = node->GetLeftNode();
+		return node != nullptr;
+	}
+
+	bool CodeGenerator::HasVariableSubscript(const std::shared_ptr<SyntaxNode>& target)
+	{
+		for (std::shared_ptr<SyntaxNode> node = target; node; node = node->GetLeftNode())
+		{
+			if (node->Is(SyntaxNode::Id::Array) && node->GetRightNode()->IsNot(SyntaxNode::Id::Const))
+				return true;
+		}
+		return false;
+	}
+
+	void CodeGenerator::Assign(const std::shared_ptr<SyntaxNode>& node, const SyntaxNode::Id valueId)
+	{
+		const std::shared_ptr<SyntaxNode> target = node->GetLeftNode();
+		const std::shared_ptr<SyntaxNode> source = node->GetRightNode();
+		const std::shared_ptr<TypeDescriptor> type = target->GetTypeDescriptor();
+		const bool needsValue = valueId != SyntaxNode::Id::Assign;
+		MANA_ASSERT(node->Is(SyntaxNode::Id::Assign));
+		MANA_ASSERT(node->GetBodyNode() == nullptr);
+
+		// エラーを報告した式には、型が無いことがあります
+		if (type == nullptr || source->GetTypeDescriptor() == nullptr)
+			return;
+
+		if (HasVariableSubscript(target) && IsCompoundAssign(node))
+		{
+			// 添字を2回評価しないように、代入先のアドレスを1回だけ求めて使い回します
+			GenerateCode(target, false);
+			mCodeBuffer->AddOpecode(IntermediateLanguage::Duplicate);
+			if (valueId == SyntaxNode::Id::PostfixValue)
+			{
+				// 代入前の値を、アドレスの下に残します
+				ResolveLoad(target);
+				mCodeBuffer->AddOpecode(IntermediateLanguage::Swap);
+				mCodeBuffer->AddOpecode(IntermediateLanguage::Duplicate);
+			}
+			else if (needsValue)
+			{
+				mCodeBuffer->AddOpecode(IntermediateLanguage::Duplicate);
+			}
+			mCompoundTargetAddressIsReady = true;
+			GenerateCode(source, true);
+			mCodeBuffer->AddOpecode(IntermediateLanguage::Swap);
+			ResolveStore(target);
+			if (needsValue && valueId != SyntaxNode::Id::PostfixValue)
+				ResolveLoad(target);
+			return;
+		}
+
+		if (valueId == SyntaxNode::Id::PostfixValue)
+			GenerateCode(target, true);
+
+		GenerateCode(source, true);
+		if (!needsValue || valueId == SyntaxNode::Id::PostfixValue)
+		{
+			GenerateCode(target, false);
+			ResolveStore(target);
+			return;
+		}
+
+		switch (type->GetId())
+		{
+		case TypeDescriptor::Id::Char:
+		case TypeDescriptor::Id::Short:
+		case TypeDescriptor::Id::Bool:
+			// 格納すると値が変わることがあるので、代入先から読み直します。
+			// [値, アドレス] を [アドレス, 値, アドレス] に並べ替えてから格納します
+			GenerateCode(target, false);
+			mCodeBuffer->AddOpecode(IntermediateLanguage::Swap);
+			mCodeBuffer->AddOpecodeAndOperand(IntermediateLanguage::DuplicateData, static_cast<address_t>(sizeof(void*) * 2));
+			mCodeBuffer->AddOpecode(IntermediateLanguage::Remove);
+			ResolveStore(target);
+			ResolveLoad(target);
+			break;
+
+		default:
+			DuplicateValue(type);
+			GenerateCode(target, false);
+			ResolveStore(target);
+			break;
+		}
+	}
+
 	////////////////////////////////////////////////////////////////////////////////
 	/*!
 	 * 式の評価
@@ -704,10 +812,6 @@ ARGUMENT_COMPLETE:
 		{
 			if (tree->IsNot(SyntaxNode::Id::Assign) && tree->IsNot(SyntaxNode::Id::Call) &&
 				tree->IsNot(SyntaxNode::Id::MemberFunction) && tree->IsNot(SyntaxNode::Id::FloatToInteger))
-				CompileError("illegal expression in write-statement");
-		}
-		else {
-			if (tree->Is(SyntaxNode::Id::Assign))
 				CompileError("illegal expression in write-statement");
 		}
 
@@ -1280,7 +1384,7 @@ DO_RECURSIVE:
 		case SyntaxNode::Id::Pow:
 			GenerateCode(node->GetLeftNode(), enableLoad);
 			GenerateCode(node->GetRightNode(), enableLoad);
-			mCodeBuffer->AddOpecode((node->GetLeftNode()->GetTypeDescriptor())->Is(TypeDescriptor::Id::Float) ? IntermediateLanguage::SubtractFloat : IntermediateLanguage::SubtractInteger);
+			mCodeBuffer->AddOpecode((node->GetLeftNode()->GetTypeDescriptor())->Is(TypeDescriptor::Id::Float) ? IntermediateLanguage::PowFloat : IntermediateLanguage::PowInteger);
 			MANA_ASSERT(node->GetBodyNode() == nullptr);
 			break;
 
@@ -1377,13 +1481,29 @@ DO_RECURSIVE:
 			break;
 
 		case SyntaxNode::Id::Assign:
-			//generator_resolve_symbol(node->GetLeftNode());
-			//generator_resolve_symbol(node->GetRightNode());
+			Assign(node, SyntaxNode::Id::Assign);
+			break;
 
-			//generator_automatic_cast(node);
-			GenerateCode(node->GetRightNode(), enableLoad);
-			GenerateCode(node->GetLeftNode(), false);
-			ResolveStore(node->GetLeftNode());
+		case SyntaxNode::Id::AssignValue:
+		case SyntaxNode::Id::CompoundAssignValue:
+		case SyntaxNode::Id::PostfixValue:
+			Assign(node->GetLeftNode(), node->GetId());
+			MANA_ASSERT(node->GetRightNode() == nullptr);
+			MANA_ASSERT(node->GetBodyNode() == nullptr);
+			break;
+
+		case SyntaxNode::Id::CompoundTarget:
+			if (mCompoundTargetAddressIsReady)
+			{
+				// アドレスは Assign() が既に積んでいます
+				mCompoundTargetAddressIsReady = false;
+				ResolveLoad(node->GetLeftNode());
+			}
+			else
+			{
+				GenerateCode(node->GetLeftNode(), true);
+			}
+			MANA_ASSERT(node->GetRightNode() == nullptr);
 			MANA_ASSERT(node->GetBodyNode() == nullptr);
 			break;
 

@@ -10,6 +10,7 @@
 #include "common/Noncopyable.h"
 #include "common/OutputStream.h"
 #include <memory>
+#include <utility>
 
 namespace mana
 {
@@ -49,6 +50,12 @@ namespace mana
 		 * @param[in]	size	Number of bytes, the same as when it was pushed / 積んだときと同じバイト数
 		 */
 		void DuplicateData(const address_t size);
+
+		/**
+		 * Exchange the last two pushed values. They must not be data pushed by Push(const void*, address_t).
+		 * 最後に積んだ2つの値を入れ替えます。Push(const void*, address_t) で積んだデータには使えません。
+		 */
+		void Swap();
 
 		/*!
 		 * Shrink stack by specified size

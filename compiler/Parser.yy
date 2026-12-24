@@ -146,11 +146,7 @@
 %token	tINC "++"
 %token	tDEC "--"
 
-%nonassoc	tAMUL tADIV tAMOD;
-%nonassoc	tAADD tASUB;
-%nonassoc	tALSHFT tARSHFT;
-%nonassoc	tAAND tAOR tAXOR;
-%nonassoc	'='
+%right		'=' tAADD tASUB tAMUL tADIV tAMOD tAAND tAOR tAXOR tALSHFT tARSHFT
 %right		'?' ':'
 %left		tAND tOR
 %nonassoc	tEQ tNE
@@ -295,7 +291,7 @@ statement		: tIF '(' expression ')' statement
 				| tDO statement tWHILE '(' expression ')' ';'
 					{ $$ = mParsingDriver->CreateDoWhile($2, $5); }
 				| tFOR '(' expression ';' expression ';' expression ')' statement
-					{ $$ = mParsingDriver->CreateFor($3, $5, $7, $9); }
+					{ $$ = mParsingDriver->CreateFor(mParsingDriver->CreateExpressionStatement($3), $5, $7, $9); }
 				| tFOR '(' variable_decl ';' expression ';' expression ')' statement
 					{ $$ = mParsingDriver->CreateFor($3, $5, $7, $9); }
 				| tLOOP statement
@@ -347,7 +343,7 @@ statement		: tIF '(' expression ')' statement
 				;
 
 expression		: left_hand '=' expression
-					{ $$ = mParsingDriver->CreateAssign($1, $3); }
+					{ $$ = mParsingDriver->CreateAssignValue($1, $3); }
 				| expression tAND expression
 					{ $$ = mParsingDriver->CreateLogicalAnd($1, $3); }
 				| expression tOR expression
@@ -411,9 +407,9 @@ expression		: left_hand '=' expression
 				| tDEC expression
 					{ $$ = mParsingDriver->CreateDecrement($2); }
 				| expression tINC %prec tUINC
-					{ $$ = mParsingDriver->CreateIncrement($1); }
+					{ $$ = mParsingDriver->CreatePostfixIncrement($1); }
 				| expression tDEC %prec tUDEC
-					{ $$ = mParsingDriver->CreateDecrement($1); }
+					{ $$ = mParsingDriver->CreatePostfixDecrement($1); }
 				| expression '?' expression ':' expression
 					{ $$ = mParsingDriver->CreateExpressionIf($1, $3, $5); }
 				| primary

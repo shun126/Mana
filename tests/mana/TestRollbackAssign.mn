@@ -1,8 +1,0 @@
-actor Root
-{
-	action main()
-	{
-		int level = 0;
-		rollback level = 1;
-	}
-}

@@ -1,0 +1,49 @@
+// refuse の状態は、実行する Action がなくなっても comply まで続きます
+
+actor Npc
+{
+	action fall()
+	{
+		print("fall\n");
+		refuse();
+	}
+
+	action talk()
+	{
+		print("talk\n");
+	}
+}
+
+actor Guard
+{
+	action rest()
+	{
+		refuse();
+		for (int i = 0; i < 3; ++i)
+			yield();
+		comply();
+	}
+
+	action talk()
+	{
+		print("guard\n");
+	}
+}
+
+actor Root
+{
+	action main()
+	{
+		await(1, Npc->fall());
+		yield();
+		await(1, Npc->talk());
+		await(5, Npc->talk());
+
+		request(1, Guard->rest());
+		yield();
+		await(2, Guard->talk());
+		print("refused\n");
+		join(0, Guard);
+		await(2, Guard->talk());
+	}
+}

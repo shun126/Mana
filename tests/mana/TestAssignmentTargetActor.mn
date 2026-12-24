@@ -1,0 +1,12 @@
+actor Npc
+{
+	action talk() {}
+}
+
+actor Root
+{
+	action main()
+	{
+		Npc = self;
+	}
+}

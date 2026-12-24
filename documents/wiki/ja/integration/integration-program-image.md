@@ -26,6 +26,8 @@ if (!loaded)
 
 `IsLoaded()` でも状態を確認できます。
 
+Program Image には、形式のバージョンが記録されています。メジャーバージョンが同じで、マイナーバージョンが実行側と同じか古いものをロードできます。新しい Compiler で作った Program Image を古い VM で実行することはできないため、Compiler と VM は一緒に更新してください。
+
 ## Actor一覧を取得する
 
 ```cpp

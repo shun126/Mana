@@ -18,7 +18,10 @@ Examples:
 ```mana
 int a = 10 + 2;
 int b = 10 % 3;
+int c = 2 ** 3; // 8
 ```
+
+`**` is evaluated from right to left. `2 ** 3 ** 2` is the same as `2 ** (3 ** 2)`. With two integers the result is an integer too, and a negative exponent truncates it toward zero. A negative power of `0` is an error, like a division by zero.
 
 ## Comparison operators
 
@@ -81,6 +84,12 @@ The current grammar accepts both the prefix and the postfix forms.
 --count;
 count++;
 count--;
+```
+
+In an expression, the value of the prefix form is the one after the change, and that of the postfix form is the one before it.
+
+```mana
+values[index++] = 5; // Stores to the current index, and then adds 1 to index.
 ```
 
 ## The conditional operator

@@ -695,6 +695,73 @@ actor Root { action main() { report(1); Sound::report(2); Sound::play(); Game::E
 		Check(output.find("unreachable") == std::string::npos, "the halted actor should not continue");
 	}
 
+	//! 古いマイナーバージョンのプログラムは実行でき、新しいものは拒否します
+	void TestProgramVersion()
+	{
+		BeginCase("ProgramVersion");
+		const auto result = CompileSource({ { "main.mn", R"(
+actor Root { action main() { print("hello\n"); } }
+)" } }, "main.mn");
+		Check(result.mSucceeded, "source should compile");
+		if (!result.mSucceeded)
+			return;
+
+		const auto load = [&result](const uint8_t majorVersion, const uint8_t minorVersion)
+		{
+			const auto image = std::make_shared<std::vector<uint8_t>>(result.mProgramImage);
+			auto* header = reinterpret_cast<mana::FileHeader*>(image->data());
+			header->mMajorVersion = majorVersion;
+			header->mMinorVersion = minorVersion;
+			const std::shared_ptr<const void> program(image, image->data());
+
+			mana::ProgramImage programImage;
+			const bool isLoadedAsImage = programImage.LoadProgram(program, image->size());
+
+			bool isLoadedByVM = true;
+			try
+			{
+				std::make_shared<mana::VM>()->LoadProgram(program);
+			}
+			catch (const std::invalid_argument&)
+			{
+				isLoadedByVM = false;
+			}
+			Check(isLoadedAsImage == isLoadedByVM, "ProgramImage and VM should agree");
+			return isLoadedByVM;
+		};
+		Check(load(mana::MajorVersion, mana::MinorVersion), "the current version should be loaded");
+		Check(load(mana::MajorVersion, 0), "an older minor version should be loaded");
+		Check(!load(mana::MajorVersion, mana::MinorVersion + 1), "a newer minor version should be refused");
+		Check(!load(mana::MajorVersion + 1, 0), "another major version should be refused");
+	}
+
+	//! refuse は、ホストの Restart で解除されます
+	void TestRefuseIsKeptUntilRestart()
+	{
+		BeginCase("RefuseIsKeptUntilRestart");
+		const auto result = CompileSource({ { "main.mn", R"(
+actor Npc { action fall() { refuse(); } action talk() { } }
+actor Root { action main() { request(1, Npc->fall()); } }
+)" } }, "main.mn");
+		Check(result.mSucceeded, "source should compile");
+		if (!result.mSucceeded)
+			return;
+
+		const auto image = std::make_shared<std::vector<uint8_t>>(result.mProgramImage);
+		auto vm = std::make_shared<mana::VM>();
+		vm->LoadProgram(std::shared_ptr<const void>(image, image->data()));
+		while (vm->Run(0.0))
+			;
+		const auto npc = vm->FindActor("Npc");
+		Check(npc != nullptr, "the actor should exist");
+		if (npc == nullptr)
+			return;
+		Check(!npc->IsRunning(), "the actor should be idle");
+		Check(!npc->Request(1, "talk", nullptr), "an idle actor should keep refusing");
+		npc->Restart();
+		Check(npc->Request(1, "talk", nullptr), "Restart should accept requests again");
+	}
+
 	//! 多次元配列は、内側の添字も含めて実行時に範囲を検査します
 	void TestInnerSubscriptOutOfRangeIsCaught()
 	{
@@ -1721,6 +1788,8 @@ int main()
 	TestFaultDoesNotEndProcess();
 	TestScriptErrorHaltsOnlyThatActor();
 	TestSubscriptOutOfRangeIsCaught();
+	TestProgramVersion();
+	TestRefuseIsKeptUntilRestart();
 	TestInnerSubscriptOutOfRangeIsCaught();
 	TestLockIsReleasedByJumps();
 	TestSubscriptOverflowIsCaught();

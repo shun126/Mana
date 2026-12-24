@@ -9,7 +9,10 @@
 #include "Lexer.h"
 #include "ErrorHandler.h"
 #include "StringPool.h"
+#include "../runner/common/Arithmetic.h"
 #include <algorithm>
+#include <cmath>
+#include <limits>
 #include <string>
 
 namespace mana
@@ -444,6 +447,7 @@ namespace mana
 		case SyntaxNode::Id::Mul:
 		case SyntaxNode::Id::Div:
 		case SyntaxNode::Id::Rem:
+		case SyntaxNode::Id::Pow:
 		{
 			ConstValue left;
 			ConstValue right;
@@ -473,6 +477,9 @@ namespace mana
 				case SyntaxNode::Id::Rem:
 					CompileError("remainder is not supported for float constant expressions");
 					return false;
+				case SyntaxNode::Id::Pow:
+					value.floatValue = std::pow(left.floatValue, right.floatValue);
+					break;
 				default:
 					break;
 				}
@@ -481,6 +488,19 @@ namespace mana
 
 			if (isIntegralType(leftTypeId) && isIntegralType(rightTypeId))
 			{
+				// 実行時と同じ条件をエラーにします。そのまま計算すると、コンパイラが止まります
+				const bool isDivision = node->Is(SyntaxNode::Id::Div) || node->Is(SyntaxNode::Id::Rem);
+				if ((isDivision && right.intValue == 0) || (node->Is(SyntaxNode::Id::Pow) && left.intValue == 0 && right.intValue < 0))
+				{
+					CompileError("division by zero in constant expression");
+					return false;
+				}
+				if (isDivision && left.intValue == std::numeric_limits<int32_t>::min() && right.intValue == -1)
+				{
+					CompileError("division overflow in constant expression");
+					return false;
+				}
+
 				switch (node->GetId())
 				{
 				case SyntaxNode::Id::Add:
@@ -497,6 +517,9 @@ namespace mana
 					break;
 				case SyntaxNode::Id::Rem:
 					setIntegralResult(left.intValue % right.intValue);
+					break;
+				case SyntaxNode::Id::Pow:
+					setIntegralResult(Power(left.intValue, right.intValue));
 					break;
 				default:
 					break;

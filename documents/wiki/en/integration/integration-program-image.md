@@ -26,6 +26,8 @@ if (!loaded)
 
 You can also check the state with `IsLoaded()`.
 
+A Program Image records the version of its format. It can be loaded if the major version is the same, and the minor version is the same as or older than that of the VM. A Program Image made by a newer Compiler cannot run on an older VM, so update the Compiler and the VM together.
+
 ## Getting the list of Actors
 
 ```cpp

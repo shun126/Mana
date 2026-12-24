@@ -844,6 +844,10 @@ namespace mana
 			// Nodes paired with intermediate languages
 		case SyntaxNode::Id::Array:
 		case SyntaxNode::Id::Assign:
+		case SyntaxNode::Id::AssignValue:
+		case SyntaxNode::Id::CompoundAssignValue:
+		case SyntaxNode::Id::PostfixValue:
+		case SyntaxNode::Id::CompoundTarget:
 		case SyntaxNode::Id::Const:
 		case SyntaxNode::Id::ExpressionIf:
 		case SyntaxNode::Id::ExpressionStatement:
