@@ -6,8 +6,10 @@
  */
 
 #pragma once
+#include <cmath>
 #include <limits>
 #include "VM.h"
+#include "common/Arithmetic.h"
 #include "common/FileFormat.h"
 
 namespace mana
@@ -181,6 +183,11 @@ namespace mana
 			MANA_ACTOR_SET_COMMAND(IntermediateLanguage::DynamicRequest, &CommandDynamicRequest),
 			MANA_ACTOR_SET_COMMAND(IntermediateLanguage::DynamicRequestWaitStarting, &CommandDynamicRequestWaitStarting),
 			MANA_ACTOR_SET_COMMAND(IntermediateLanguage::DynamicRequestWaitEnded, &CommandDynamicRequestWaitEnded),
+
+			// added in version 1.1
+			MANA_ACTOR_SET_COMMAND(IntermediateLanguage::Swap, &CommandSwap),
+			MANA_ACTOR_SET_COMMAND(IntermediateLanguage::PowInteger, &CommandPowInteger),
+			MANA_ACTOR_SET_COMMAND(IntermediateLanguage::PowFloat, &CommandPowFloat),
 		};
 #undef MANA_ACTOR_SET_COMMAND
 
@@ -1007,6 +1014,11 @@ namespace mana
 		self.mStack.Duplicate();
 	}
 
+	inline void Actor::CommandSwap(const std::shared_ptr<VM>&, Actor& self)
+	{
+		self.mStack.Swap();
+	}
+
 	inline void Actor::CommandRemove(const std::shared_ptr<VM>&, Actor& self)
 	{
 		self.mStack.Remove(1);
@@ -1297,6 +1309,24 @@ namespace mana
 		const float_t right = self.mStack.Get<float_t>(0);
 		self.mStack.Remove(1);
 		self.mStack.Set(0, std::fmod(left, right));
+	}
+
+	inline void Actor::CommandPowInteger(const std::shared_ptr<VM>&, Actor& self)
+	{
+		const int_t base = self.mStack.Get<int_t>(1);
+		const int_t exponent = self.mStack.Get<int_t>(0);
+		if (base == 0 && exponent < 0)
+			RaiseScriptError("division by zero");
+		self.mStack.Remove(1);
+		self.mStack.Set(0, Power(base, exponent));
+	}
+
+	inline void Actor::CommandPowFloat(const std::shared_ptr<VM>&, Actor& self)
+	{
+		const float_t base = self.mStack.Get<float_t>(1);
+		const float_t exponent = self.mStack.Get<float_t>(0);
+		self.mStack.Remove(1);
+		self.mStack.Set(0, std::pow(base, exponent));
 	}
 
 	inline void Actor::CommandMultiplyInteger(const std::shared_ptr<VM>&, Actor& self)

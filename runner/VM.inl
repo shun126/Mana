@@ -150,7 +150,7 @@ namespace mana
 		{
 			throw std::invalid_argument("abnormal mana program loaded.");
 		}
-		if (mFileHeader->mMajorVersion != MajorVersion || mFileHeader->mMinorVersion != mana::MinorVersion)
+		if (mFileHeader->mMajorVersion != MajorVersion || mFileHeader->mMinorVersion > mana::MinorVersion)
 		{
 			throw std::invalid_argument("file version error.");
 		}

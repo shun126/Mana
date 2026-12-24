@@ -71,6 +71,12 @@ actor Npc
 		rollback level;
 	}
 
+	action toAssignment()
+	{
+		int level = 0;
+		rollback level = 1;
+	}
+
 	action toCall()
 	{
 		rollback GetLevel();
@@ -148,6 +154,14 @@ actor Root
 		request(2, Npc->mid());
 		yield();
 		request(5, Npc->toChar());
+		join(0, Npc);
+
+		print("== assignment\n");
+		request(1, Npc->low());
+		yield();
+		request(2, Npc->mid());
+		yield();
+		request(5, Npc->toAssignment());
 		join(0, Npc);
 
 		print("== call\n");

@@ -525,7 +525,7 @@ namespace mana
 	{
 		std::shared_ptr<SyntaxNode> forNode = std::make_shared<SyntaxNode>(SyntaxNode::Id::For);
 		forNode->SetLeftNode(condition);
-		forNode->SetRightNode(iterationExpression);
+		forNode->SetRightNode(RemoveAssignValue(iterationExpression));
 		forNode->SetBodyNode(statement);
 
 		std::shared_ptr<SyntaxNode> blockNode = std::make_shared<SyntaxNode>(SyntaxNode::Id::Block);
@@ -564,7 +564,7 @@ namespace mana
 
 		std::shared_ptr<SyntaxNode> forNode = std::make_shared<SyntaxNode>(SyntaxNode::Id::For);
 		forNode->SetLeftNode(condition);
-		forNode->SetRightNode(iterationExpression);
+		forNode->SetRightNode(RemoveAssignValue(iterationExpression));
 		forNode->SetBodyNode(statement);
 
 		std::shared_ptr<SyntaxNode> blockNode = std::make_shared<SyntaxNode>(SyntaxNode::Id::Block);
@@ -699,6 +699,13 @@ std::shared_ptr<SyntaxNode> ParsingDriver::CreateAwait(const std::shared_ptr<Syn
 		std::shared_ptr<SyntaxNode> node = std::make_shared<SyntaxNode>(SyntaxNode::Id::Assign);
 		node->SetLeftNode(leftHand);
 		node->SetRightNode(rightHand);
+		return node;
+	}
+
+	std::shared_ptr<SyntaxNode> ParsingDriver::CreateAssignValue(const std::shared_ptr<SyntaxNode>& leftHand, const std::shared_ptr<SyntaxNode>& rightHand)
+	{
+		std::shared_ptr<SyntaxNode> node = std::make_shared<SyntaxNode>(SyntaxNode::Id::AssignValue);
+		node->SetLeftNode(CreateAssign(leftHand, rightHand));
 		return node;
 	}
 
@@ -858,125 +865,109 @@ std::shared_ptr<SyntaxNode> ParsingDriver::CreateAwait(const std::shared_ptr<Syn
 
 	std::shared_ptr<SyntaxNode> ParsingDriver::CreateAddAndAssign(const std::shared_ptr<SyntaxNode>& leftHand, const std::shared_ptr<SyntaxNode>& rightHand)
 	{
-		std::shared_ptr<SyntaxNode> node = CreateAssign(
-			leftHand,
-			CreateAdd(leftHand->Clone(), rightHand)
-		);
-		return node;
+		return CreateCompoundAssignValue(leftHand, CreateAdd(CreateCompoundTarget(leftHand), rightHand), SyntaxNode::Id::CompoundAssignValue);
 	}
 
 	std::shared_ptr<SyntaxNode> ParsingDriver::CreateSubAndAssign(const std::shared_ptr<SyntaxNode>& leftHand, const std::shared_ptr<SyntaxNode>& rightHand)
 	{
-		std::shared_ptr<SyntaxNode> node = CreateAssign(
-			leftHand,
-			CreateSub(leftHand->Clone(), rightHand)
-		);
-		return node;
+		return CreateCompoundAssignValue(leftHand, CreateSub(CreateCompoundTarget(leftHand), rightHand), SyntaxNode::Id::CompoundAssignValue);
 	}
 
 	std::shared_ptr<SyntaxNode> ParsingDriver::CreateMulAndAssign(const std::shared_ptr<SyntaxNode>& leftHand, const std::shared_ptr<SyntaxNode>& rightHand)
 	{
-		std::shared_ptr<SyntaxNode> node = CreateAssign(
-			leftHand,
-			CreateMul(leftHand->Clone(), rightHand)
-		);
-		return node;
+		return CreateCompoundAssignValue(leftHand, CreateMul(CreateCompoundTarget(leftHand), rightHand), SyntaxNode::Id::CompoundAssignValue);
 	}
 
 	std::shared_ptr<SyntaxNode> ParsingDriver::CreateDivAndAssign(const std::shared_ptr<SyntaxNode>& leftHand, const std::shared_ptr<SyntaxNode>& rightHand)
 	{
-		std::shared_ptr<SyntaxNode> node = CreateAssign(
-			leftHand,
-			CreateDiv(leftHand->Clone(), rightHand)
-		);
-		return node;
+		return CreateCompoundAssignValue(leftHand, CreateDiv(CreateCompoundTarget(leftHand), rightHand), SyntaxNode::Id::CompoundAssignValue);
 	}
 
 	std::shared_ptr<SyntaxNode> ParsingDriver::CreateModAndAssign(const std::shared_ptr<SyntaxNode>& leftHand, const std::shared_ptr<SyntaxNode>& rightHand)
 	{
-		std::shared_ptr<SyntaxNode> node = CreateAssign(
-			leftHand,
-			CreateMod(leftHand->Clone(), rightHand)
-		);
-		return node;
+		return CreateCompoundAssignValue(leftHand, CreateMod(CreateCompoundTarget(leftHand), rightHand), SyntaxNode::Id::CompoundAssignValue);
 	}
 
 	std::shared_ptr<SyntaxNode> ParsingDriver::CreatePowAndAssign(const std::shared_ptr<SyntaxNode>& leftHand, const std::shared_ptr<SyntaxNode>& rightHand)
 	{
-		std::shared_ptr<SyntaxNode> node = CreateAssign(
-			leftHand,
-			CreatePow(leftHand->Clone(), rightHand)
-		);
-		return node;
+		return CreateCompoundAssignValue(leftHand, CreatePow(CreateCompoundTarget(leftHand), rightHand), SyntaxNode::Id::CompoundAssignValue);
 	}
 
 	std::shared_ptr<SyntaxNode> ParsingDriver::CreateAndAndAssign(const std::shared_ptr<SyntaxNode>& leftHand, const std::shared_ptr<SyntaxNode>& rightHand)
 	{
-		std::shared_ptr<SyntaxNode> node = CreateAssign(
-			leftHand,
-			CreateAnd(leftHand->Clone(), rightHand)
-		);
-		return node;
+		return CreateCompoundAssignValue(leftHand, CreateAnd(CreateCompoundTarget(leftHand), rightHand), SyntaxNode::Id::CompoundAssignValue);
 	}
 
 	std::shared_ptr<SyntaxNode> ParsingDriver::CreateOrAndAssign(const std::shared_ptr<SyntaxNode>& leftHand, const std::shared_ptr<SyntaxNode>& rightHand)
 	{
-		std::shared_ptr<SyntaxNode> node = CreateAssign(
-			leftHand,
-			CreateOr(leftHand->Clone(), rightHand)
-		);
-		return node;
+		return CreateCompoundAssignValue(leftHand, CreateOr(CreateCompoundTarget(leftHand), rightHand), SyntaxNode::Id::CompoundAssignValue);
 	}
 
 	std::shared_ptr<SyntaxNode> ParsingDriver::CreateXorAndAssign(const std::shared_ptr<SyntaxNode>& leftHand, const std::shared_ptr<SyntaxNode>& rightHand)
 	{
-		std::shared_ptr<SyntaxNode> node = CreateAssign(
-			leftHand,
-			CreateXor(leftHand->Clone(), rightHand)
-		);
-		return node;
+		return CreateCompoundAssignValue(leftHand, CreateXor(CreateCompoundTarget(leftHand), rightHand), SyntaxNode::Id::CompoundAssignValue);
 	}
 
 	std::shared_ptr<SyntaxNode> ParsingDriver::CreateLeftShiftAndAssign(const std::shared_ptr<SyntaxNode>& leftHand, const std::shared_ptr<SyntaxNode>& rightHand)
 	{
-		std::shared_ptr<SyntaxNode> node = CreateAssign(
-			leftHand,
-			CreateLeftShift(leftHand->Clone(), rightHand)
-		);
-		return node;
+		return CreateCompoundAssignValue(leftHand, CreateLeftShift(CreateCompoundTarget(leftHand), rightHand), SyntaxNode::Id::CompoundAssignValue);
 	}
 
 	std::shared_ptr<SyntaxNode> ParsingDriver::CreateRightShiftAndAssign(const std::shared_ptr<SyntaxNode>& leftHand, const std::shared_ptr<SyntaxNode>& rightHand)
 	{
-		std::shared_ptr<SyntaxNode> node = CreateAssign(
-			leftHand,
-			CreateRightShift(leftHand->Clone(), rightHand)
-		);
-		return node;
+		return CreateCompoundAssignValue(leftHand, CreateRightShift(CreateCompoundTarget(leftHand), rightHand), SyntaxNode::Id::CompoundAssignValue);
 	}
 
 	std::shared_ptr<SyntaxNode> ParsingDriver::CreateIncrement(const std::shared_ptr<SyntaxNode>& expression)
 	{
-		std::shared_ptr<SyntaxNode> node = CreateAssign(
-			expression,
-			CreateAdd(expression->Clone(), CreateInteger(1))
-		);
-		return node;
+		return CreateCompoundAssignValue(expression, CreateAdd(CreateCompoundTarget(expression), CreateInteger(1)), SyntaxNode::Id::CompoundAssignValue);
 	}
 
 	std::shared_ptr<SyntaxNode> ParsingDriver::CreateDecrement(const std::shared_ptr<SyntaxNode>& expression)
 	{
-		std::shared_ptr<SyntaxNode> node = CreateAssign(
-			expression,
-			CreateSub(expression->Clone(), CreateInteger(1))
-		);
+		return CreateCompoundAssignValue(expression, CreateSub(CreateCompoundTarget(expression), CreateInteger(1)), SyntaxNode::Id::CompoundAssignValue);
+	}
+
+	std::shared_ptr<SyntaxNode> ParsingDriver::CreatePostfixIncrement(const std::shared_ptr<SyntaxNode>& expression)
+	{
+		return CreateCompoundAssignValue(expression, CreateAdd(CreateCompoundTarget(expression), CreateInteger(1)), SyntaxNode::Id::PostfixValue);
+	}
+
+	std::shared_ptr<SyntaxNode> ParsingDriver::CreatePostfixDecrement(const std::shared_ptr<SyntaxNode>& expression)
+	{
+		return CreateCompoundAssignValue(expression, CreateSub(CreateCompoundTarget(expression), CreateInteger(1)), SyntaxNode::Id::PostfixValue);
+	}
+
+	std::shared_ptr<SyntaxNode> ParsingDriver::CreateCompoundTarget(const std::shared_ptr<SyntaxNode>& leftHand)
+	{
+		std::shared_ptr<SyntaxNode> node = std::make_shared<SyntaxNode>(SyntaxNode::Id::CompoundTarget);
+		node->SetLeftNode(leftHand->Clone());
 		return node;
+	}
+
+	std::shared_ptr<SyntaxNode> ParsingDriver::CreateCompoundAssignValue(const std::shared_ptr<SyntaxNode>& leftHand, const std::shared_ptr<SyntaxNode>& operation, const SyntaxNode::Id id)
+	{
+		std::shared_ptr<SyntaxNode> node = std::make_shared<SyntaxNode>(id);
+		node->SetLeftNode(CreateAssign(leftHand, operation));
+		return node;
+	}
+
+	std::shared_ptr<SyntaxNode> ParsingDriver::RemoveAssignValue(const std::shared_ptr<SyntaxNode>& expression)
+	{
+		if (expression && (
+			expression->Is(SyntaxNode::Id::AssignValue) ||
+			expression->Is(SyntaxNode::Id::CompoundAssignValue) ||
+			expression->Is(SyntaxNode::Id::PostfixValue)))
+			return expression->GetLeftNode();
+		return expression;
 	}
 
 	std::shared_ptr<SyntaxNode> ParsingDriver::CreateExpressionStatement(const std::shared_ptr<SyntaxNode>& expression)
 	{
-		if (expression == nullptr || expression->Is(SyntaxNode::Id::Assign))
-			return expression;
+		// 代入の値は使わないので、代入だけを残します
+		const std::shared_ptr<SyntaxNode> assign = RemoveAssignValue(expression);
+		if (assign != expression || expression == nullptr)
+			return assign;
 
 		std::shared_ptr<SyntaxNode> node = std::make_shared<SyntaxNode>(SyntaxNode::Id::ExpressionStatement);
 		node->SetLeftNode(expression);

@@ -148,7 +148,7 @@ namespace mana
 		if (std::memcmp(Signature, header.mHeader, sizeof(header.mHeader)) != 0)
 			return setError("program signature mismatch");
 
-		if (header.mMajorVersion != MajorVersion || header.mMinorVersion != MinorVersion)
+		if (header.mMajorVersion != MajorVersion || header.mMinorVersion > MinorVersion)
 			return setError("program version mismatch");
 
 		{

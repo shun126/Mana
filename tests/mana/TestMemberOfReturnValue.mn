@@ -1,0 +1,18 @@
+struct Position
+{
+	int x;
+}
+
+Position GetPosition()
+{
+	Position position;
+	return position;
+}
+
+actor Root
+{
+	action main()
+	{
+		print("%d\n", (GetPosition()).x);
+	}
+}

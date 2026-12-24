@@ -1,0 +1,12 @@
+actor Npc
+{
+	action talk() {}
+}
+
+actor Root
+{
+	action main()
+	{
+		awaitStart("high", Npc->talk());
+	}
+}

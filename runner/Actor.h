@@ -364,6 +364,9 @@ namespace mana
 		static void CommandOr(const std::shared_ptr<VM>& vm, Actor& self);
 		static void CommandShiftLeft(const std::shared_ptr<VM>& vm, Actor& self);
 		static void CommandShiftRight(const std::shared_ptr<VM>& vm, Actor& self);
+		static void CommandSwap(const std::shared_ptr<VM>& vm, Actor& self);
+		static void CommandPowInteger(const std::shared_ptr<VM>& vm, Actor& self);
+		static void CommandPowFloat(const std::shared_ptr<VM>& vm, Actor& self);
 		static void CommandCompareEqualInteger(const std::shared_ptr<VM>& vm, Actor& self);
 		static void CommandCompareEqualFloat(const std::shared_ptr<VM>& vm, Actor& self);
 		static void CommandCompareGreaterEqualInteger(const std::shared_ptr<VM>& vm, Actor& self);

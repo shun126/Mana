@@ -77,6 +77,13 @@ actor UnitExample
 
 Members are referred to with `.`.
 
+Members can only be accessed through a variable. To use a member of the return value of a Function, assign it to a variable first.
+
+```mana
+Position position = GetPosition();
+print("%f\n", position.x);
+```
+
 ## Member Functions
 
 Ordinary Functions can be defined inside a Struct.

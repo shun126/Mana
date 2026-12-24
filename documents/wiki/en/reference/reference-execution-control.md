@@ -50,7 +50,7 @@ rollback 1;
 
 `rollback` ends the current Action's execution and winds the Priority execution states saved in the Actor back towards the given value. The statements after `rollback` are not executed.
 
-The value must be an integer, such as an `int`. Other types are an error. An assignment, `++`, and `--` cannot be used either. Actions with a Priority above the value are discarded, and the others are kept. For example, when an Actor has Actions at Priority 1, 2, and 5, and the one at 5 executes `rollback 1;`, the Actions at 5 and 2 are discarded, and the one at 1 resumes from where it was interrupted.
+The value must be an integer, such as an `int`. Other types are an error. Actions with a Priority above the value are discarded, and the others are kept. For example, when an Actor has Actions at Priority 1, 2, and 5, and the one at 5 executes `rollback 1;`, the Actions at 5 and 2 are discarded, and the one at 1 resumes from where it was interrupted.
 
 If the value is the current Priority or above, only the current Action ends. An Actor that was waiting for a discarded Action with `await` stops waiting and goes on.
 

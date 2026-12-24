@@ -331,6 +331,10 @@ namespace mana
 		static const char* name[] = {
 			"Array",
 			"Assign",
+			"AssignValue",
+			"CompoundAssignValue",
+			"PostfixValue",
+			"CompoundTarget",
 			"CallArgument",
 			"DeclareArgument",
 			"Const",

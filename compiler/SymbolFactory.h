@@ -139,7 +139,8 @@ namespace mana
 		// TODO 適切な関数名を検討して下さい
 		std::shared_ptr<TypeDescriptor> GetCurrentBlockTypeDescriptor() const
 		{
-			return mBlockTypeDescriptor.top();
+			// actor や struct の外で定義した関数には、対応する型がありません
+			return mBlockTypeDescriptor.empty() ? nullptr : mBlockTypeDescriptor.top();
 		}
 
 		////////////////////////////////////////////////////////////////////////////////////////////////////

@@ -77,6 +77,13 @@ actor UnitExample
 
 メンバー参照には `.` を使います。
 
+メンバーを参照できるのは変数だけです。Function の戻り値のメンバーを使う場合は、一度変数に代入してください。
+
+```mana
+Position position = GetPosition();
+print("%f\n", position.x);
+```
+
 ## メンバー Function
 
 Struct 内には通常の Function を定義できます。
