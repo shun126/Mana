@@ -1,0 +1,7 @@
+actor Root
+{
+	action main()
+	{
+		rollback 1.0;
+	}
+}

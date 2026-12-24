@@ -1,0 +1,187 @@
+// rollback は、指定した Priority より上の Action をすべて終わらせます
+
+struct Level
+{
+	int value;
+}
+
+void RollbackTo(int level)
+{
+	int unused = 100;
+	rollback level;
+	print("error: function continued %d\n", unused);
+}
+
+int GetLevel()
+{
+	return 1;
+}
+
+actor Npc
+{
+	const int kBase = 1;
+	Level mLevel;
+
+	action low()
+	{
+		int count = 10;
+		print("low start\n");
+		for (int i = 0; i < 4; ++i)
+			yield();
+		print("low end %d\n", count);
+	}
+
+	action mid()
+	{
+		int count = 20;
+		print("mid start\n");
+		for (int i = 0; i < 4; ++i)
+			yield();
+		print("mid end %d\n", count);
+	}
+
+	action toBase()
+	{
+		rollback kBase;
+		print("error: toBase continued\n");
+	}
+
+	action toZero()
+	{
+		int count = 30;
+		rollback count - 30;
+		print("error: toZero continued\n");
+	}
+
+	action toCurrent()
+	{
+		rollback priority;
+		print("error: toCurrent continued\n");
+	}
+
+	action toMember()
+	{
+		mLevel.value = 1;
+		rollback mLevel.value;
+	}
+
+	action toChar()
+	{
+		char level = 1;
+		rollback level;
+	}
+
+	action toCall()
+	{
+		rollback GetLevel();
+	}
+
+	action inFunction()
+	{
+		RollbackTo(1);
+		print("error: inFunction continued\n");
+	}
+
+	action inLoop()
+	{
+		while (true)
+		{
+			lock
+			{
+				if (true)
+					rollback 1;
+			}
+		}
+	}
+}
+
+actor Waiter
+{
+	action wait()
+	{
+		await(2, Npc->mid());
+		print("waiter resumed\n");
+	}
+}
+
+actor Root
+{
+	action main()
+	{
+		// 途中の mid は破棄され、low は続きから再開します
+		print("== base\n");
+		request(1, Npc->low());
+		yield();
+		request(2, Npc->mid());
+		yield();
+		request(5, Npc->toBase());
+		join(0, Npc);
+
+		// 保存されている Action がすべて破棄されます
+		print("== zero\n");
+		request(1, Npc->low());
+		yield();
+		request(2, Npc->mid());
+		yield();
+		await(5, Npc->toZero());
+
+		// 現在の Action だけが終わり、mid と low は続きから再開します
+		print("== current\n");
+		request(1, Npc->low());
+		yield();
+		request(2, Npc->mid());
+		yield();
+		request(5, Npc->toCurrent());
+		join(0, Npc);
+
+		print("== member\n");
+		request(1, Npc->low());
+		yield();
+		request(2, Npc->mid());
+		yield();
+		request(5, Npc->toMember());
+		join(0, Npc);
+
+		print("== char\n");
+		request(1, Npc->low());
+		yield();
+		request(2, Npc->mid());
+		yield();
+		request(5, Npc->toChar());
+		join(0, Npc);
+
+		print("== call\n");
+		request(1, Npc->low());
+		yield();
+		request(2, Npc->mid());
+		yield();
+		request(5, Npc->toCall());
+		join(0, Npc);
+
+		print("== function\n");
+		request(1, Npc->low());
+		yield();
+		request(2, Npc->mid());
+		yield();
+		request(5, Npc->inFunction());
+		join(0, Npc);
+
+		print("== loop\n");
+		request(1, Npc->low());
+		yield();
+		request(2, Npc->mid());
+		yield();
+		request(5, Npc->inLoop());
+		join(0, Npc);
+
+		// 待っていた Action が破棄されると、待機も終わります
+		print("== waiter\n");
+		request(1, Waiter->wait());
+		yield();
+		yield();
+		request(5, Npc->toZero());
+		join(0, Waiter);
+
+		print("== end\n");
+	}
+}

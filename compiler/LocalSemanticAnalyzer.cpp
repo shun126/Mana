@@ -807,6 +807,16 @@ DO_RECURSIVE:
 			PostResolverResolve(node->GetLeftNode());
 			MANA_ASSERT(node->GetRightNode() == nullptr);
 			MANA_ASSERT(node->GetBodyNode() == nullptr);
+			{
+				// 型が決まらない式は、意味解析の時点でエラーを報告しています
+				const std::shared_ptr<TypeDescriptor> priorityType = node->GetLeftNode() ? node->GetLeftNode()->GetTypeDescriptor() : nullptr;
+				if (priorityType && (priorityType->GetId() < TypeDescriptor::Id::Char || TypeDescriptor::Id::Int < priorityType->GetId()))
+					CompileError("non-integer expression used as rollback priority");
+
+				// 代入は値をスタックに残さないので、Priority として取り出せません
+				if (node->GetLeftNode() && node->GetLeftNode()->Is(SyntaxNode::Id::Assign))
+					CompileError("assignment used as rollback priority");
+			}
 			break;
 
 		case SyntaxNode::Id::Switch:
