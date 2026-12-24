@@ -48,7 +48,11 @@ rollback priorityExpression;
 rollback 1;
 ```
 
-`rollback` は現在の Action 実行を終了し、Actor に保存されている Priority の実行状態を指定値の方向へ巻き戻します。
+`rollback` は現在の Action 実行を終了し、Actor に保存されている Priority の実行状態を指定値の方向へ巻き戻します。`rollback` より後の文は実行されません。
+
+指定値は `int` などの整数で、それ以外の型はエラーになります。指定値より上の Priority にある Action は破棄され、指定値以下の Action は残ります。例えば、Priority 1、2、5 の Action があり、5 で `rollback 1;` を実行すると、5 と 2 が破棄され、1 が中断した位置から再開します。
+
+指定値が現在の Priority 以上の場合は、現在の Action だけが終了します。破棄された Action を `await` で待っていた Actor は、待機を終えて次へ進みます。
 
 現行VMの `Actor::Rollback` は、現在の Priority を解放し、必要に応じて指定値より上側に残っている実行状態を取り除いた後、再開可能な保存済み Action を復元します。再開できる Action がなければ Actor は停止状態へ戻ります。
 

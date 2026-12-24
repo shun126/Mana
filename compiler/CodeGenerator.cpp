@@ -202,25 +202,6 @@ namespace mana
 	}
 
 	/*!
-	 * rollbackの処理
-	 * @param	tree	rollback文のSyntaxNode
-	 */
-	void CodeGenerator::Rollback(const std::shared_ptr<SyntaxNode>& tree)
-	{
-		if (tree)
-		{
-			const int32_t inDepth = mSymbolFactory->OpenBlock(false);
-			GenerateCode(tree, true);
-			const int32_t out_depth = mSymbolFactory->CloseBlock();
-			MANA_VERIFY_MESSAGE(
-				inDepth == out_depth,
-				Concat({ "ブロックの深さが一致しません in:", std::to_string(inDepth), " out:", std::to_string(out_depth) })
-			);
-		}
-		mCodeBuffer->AddOpecode(IntermediateLanguage::Rollback);
-	}
-
-	/*!
 	 * 関数呼び出し時の引数を出力（再帰呼び出し）
 	 * @param	count	引数の番号
 	 * @param	param	引数のSymbol
@@ -1172,9 +1153,7 @@ DO_RECURSIVE:
 
 		case SyntaxNode::Id::Rollback:
 			GenerateCode(node->GetLeftNode(), enableLoad);
-			if (node->GetLeftNode())
-				node->Set(node->GetLeftNode()->GetTypeDescriptor());
-			Rollback(node);
+			mCodeBuffer->AddOpecode(IntermediateLanguage::Rollback);
 			MANA_ASSERT(node->GetRightNode() == nullptr);
 			MANA_ASSERT(node->GetBodyNode() == nullptr);
 			break;

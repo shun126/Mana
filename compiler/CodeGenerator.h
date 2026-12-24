@@ -73,7 +73,6 @@ namespace mana
 		void ResolveLoad(const std::shared_ptr<SyntaxNode>& node) const;
 		void ResolveStore(const std::shared_ptr<SyntaxNode>& node) const;
 		void Return(const std::shared_ptr<Symbol>& function, const std::shared_ptr<SyntaxNode>& tree);
-		void Rollback(const std::shared_ptr<SyntaxNode>& tree);
 		int32_t Argument(int32_t count, const std::shared_ptr<Symbol>& param, std::shared_ptr<SyntaxNode> arg);
 		static int32_t CallArgumentSize(int32_t address, const std::shared_ptr<Symbol>& param, std::shared_ptr<SyntaxNode> arg);
 		int32_t CallArgument(int32_t address, const std::shared_ptr<Symbol>& param, std::shared_ptr<SyntaxNode> arg);
