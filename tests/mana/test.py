@@ -266,6 +266,7 @@ success('TestRollback.mn',
 	'mid start\n'
 	'waiter resumed\n'
 	'== end\n')
+fail('TestRollbackAssign.mn', 'assignment used as rollback priority')
 fail('TestRollbackType.mn', 'non-integer expression used as rollback priority')
 success('TestSizeof.mn',
 	'basic: 1 2 1 4 4\n'
