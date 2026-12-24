@@ -735,6 +735,33 @@ actor Root { action main() { print("hello\n"); } }
 		Check(!load(mana::MajorVersion + 1, 0), "another major version should be refused");
 	}
 
+	//! refuse は、ホストの Restart で解除されます
+	void TestRefuseIsKeptUntilRestart()
+	{
+		BeginCase("RefuseIsKeptUntilRestart");
+		const auto result = CompileSource({ { "main.mn", R"(
+actor Npc { action fall() { refuse(); } action talk() { } }
+actor Root { action main() { request(1, Npc->fall()); } }
+)" } }, "main.mn");
+		Check(result.mSucceeded, "source should compile");
+		if (!result.mSucceeded)
+			return;
+
+		const auto image = std::make_shared<std::vector<uint8_t>>(result.mProgramImage);
+		auto vm = std::make_shared<mana::VM>();
+		vm->LoadProgram(std::shared_ptr<const void>(image, image->data()));
+		while (vm->Run(0.0))
+			;
+		const auto npc = vm->FindActor("Npc");
+		Check(npc != nullptr, "the actor should exist");
+		if (npc == nullptr)
+			return;
+		Check(!npc->IsRunning(), "the actor should be idle");
+		Check(!npc->Request(1, "talk", nullptr), "an idle actor should keep refusing");
+		npc->Restart();
+		Check(npc->Request(1, "talk", nullptr), "Restart should accept requests again");
+	}
+
 	//! 多次元配列は、内側の添字も含めて実行時に範囲を検査します
 	void TestInnerSubscriptOutOfRangeIsCaught()
 	{
@@ -1762,6 +1789,7 @@ int main()
 	TestScriptErrorHaltsOnlyThatActor();
 	TestSubscriptOutOfRangeIsCaught();
 	TestProgramVersion();
+	TestRefuseIsKeptUntilRestart();
 	TestInnerSubscriptOutOfRangeIsCaught();
 	TestLockIsReleasedByJumps();
 	TestSubscriptOverflowIsCaught();

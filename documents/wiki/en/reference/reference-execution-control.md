@@ -80,7 +80,7 @@ refuse();
 
 Puts the Actor into the state of refusing Requests.
 
-The current VM sets the Actor's `Refused` flag, and from then on does not accept new Requests that arrive.
+The current VM sets the Actor's `Refused` flag, and from then on does not accept new Requests that arrive. The state lasts until `comply()` is executed, or until the Actor is restarted on the VM side. It is not cleared when the Actor has no more Actions to run.
 
 It is not an instruction that clears execution states already registered.
 

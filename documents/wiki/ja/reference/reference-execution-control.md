@@ -80,7 +80,7 @@ refuse();
 
 Actor を Request 拒否状態にします。
 
-現行VMでは Actor の `Refused` フラグを立て、それ以降に届く新しい Request を受理しなくします。
+現行VMでは Actor の `Refused` フラグを立て、それ以降に届く新しい Request を受理しなくします。この状態は、`comply()` を実行するか、VM 側で Actor を Restart するまで続きます。実行する Action がなくなっても解除されません。
 
 既に登録済みの実行状態をクリアする命令ではありません。
 

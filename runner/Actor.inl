@@ -515,12 +515,19 @@ namespace mana
 			return;
 		}
 
-		// 実行可能なアクションが無いので、アクターは停止する
-		Restart();
+		// 実行可能なアクションが無いので、アクターは次の要求を待ちます。refuse の状態は変えません
+		DiscardActions();
 		MANA_TRACE({ "mana:rollback: ", GetName(), " priority ", std::to_string(lastInterruptPriority), " ", lastActionName, " stopped\n" });
 	}
 
 	inline void Actor::Restart()
+	{
+		mFlag.reset(static_cast<uint8_t>(Flag::Halt));
+		mFlag.reset(static_cast<uint8_t>(Flag::Refused));
+		DiscardActions();
+	}
+
+	inline void Actor::DiscardActions()
 	{
 		// コールバック関数を呼びます
 		if (mInterruptPriority != LowestInterruptPriority)
@@ -528,9 +535,7 @@ namespace mana
 
 		mPc = Nil;
 		mInterruptPriority = LowestInterruptPriority;
-		mFlag.reset(static_cast<uint8_t>(Flag::Halt));
 		mFlag.reset(static_cast<uint8_t>(Flag::Running));
-		mFlag.reset(static_cast<uint8_t>(Flag::Refused));
 		mInterrupts.clear();
 		mFrame.Clear();
 		mStack.Clear();

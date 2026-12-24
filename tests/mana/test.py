@@ -267,6 +267,10 @@ fail('TestPriorityTypeAwait.mn', 'non-integer expression used as priority')
 fail('TestPriorityTypeAwaitStart.mn', 'non-integer expression used as priority')
 fail('TestPriorityTypeJoin.mn', 'non-integer expression used as priority')
 fail('TestPriorityTypeRequest.mn', 'non-integer expression used as priority')
+success('TestRefuse.mn',
+	'fall\n'
+	'refused\n'
+	'guard\n')
 success('TestRollback.mn',
 	'== base\n'
 	'low start\n'
