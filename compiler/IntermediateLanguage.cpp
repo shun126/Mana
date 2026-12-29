@@ -148,6 +148,9 @@ namespace mana
 		case IntermediateLanguage::CompareLessData:		SPRINTF(text, "0x%08x:< %d byte(s)", address, CodeBuffer::Raw<address_t>(program, address + 1)); break;
 
 		// inner function
+		case IntermediateLanguage::Swap:				SPRINTF(text, "0x%08x:swap", address); break;
+		case IntermediateLanguage::PowInteger:			SPRINTF(text, "0x%08x:pow (int)", address); break;
+		case IntermediateLanguage::PowFloat:			SPRINTF(text, "0x%08x:pow (float)", address); break;
 		case IntermediateLanguage::Print:				SPRINTF(text, "0x%08x:print argc=%d", address, CodeBuffer::Raw<address_t>(program, address + 1)); break;
 
 		case IntermediateLanguage::Join:				SPRINTF(text, "0x%08x:join", address); break;

@@ -19,7 +19,14 @@ namespace mana
 {
 	static constexpr const char* Signature = "MaNa";		//!< manaファイル署名
 	static constexpr uint8_t MajorVersion = 1;				//!< manaファイルのメジャーバージョン番号
-	static constexpr uint8_t MinorVersion = 0;				//!< manaファイルのマイナーバージョン番号
+	/**
+	 * manaファイルのマイナーバージョン番号
+	 * Raised when instructions are added. The VM also runs programs of older minor versions, so the
+	 * meaning of an existing instruction must not change without raising MajorVersion.
+	 * 命令を追加した時に上げます。VM は古いマイナーバージョンのプログラムも実行するので、既存の命令の
+	 * 意味を変える場合は MajorVersion を上げてください。
+	 */
+	static constexpr uint8_t MinorVersion = 1;
 
 	/*!
 	 * manaファイルヘッダー
@@ -201,9 +208,14 @@ namespace mana
 		DynamicRequest,							/* 63 */
 		DynamicRequestWaitStarting,				/* 64 */
 		DynamicRequestWaitEnded,				/* 65 */
+
+		/* added in version 1.1 */
+		Swap,									/* 66 */
+		PowInteger,								/* 67 */
+		PowFloat,								/* 68 */
 	};
 
-	static constexpr address_t IntermediateLanguageSize = static_cast<address_t>(IntermediateLanguage::DynamicRequestWaitEnded) + 1;
+	static constexpr address_t IntermediateLanguageSize = static_cast<address_t>(IntermediateLanguage::PowFloat) + 1;
 
 	struct IntermediateLanguageProperty final
 	{
@@ -347,7 +359,12 @@ namespace mana
 				// under discussion
 				{ MANA_FILE_FORMAT_DEBUG_PARAMETER(DynamicRequest, sizeof(address_t)) },
 				{ MANA_FILE_FORMAT_DEBUG_PARAMETER(DynamicRequestWaitStarting, sizeof(address_t)) },
-				{ MANA_FILE_FORMAT_DEBUG_PARAMETER(DynamicRequestWaitEnded, sizeof(address_t)) }
+				{ MANA_FILE_FORMAT_DEBUG_PARAMETER(DynamicRequestWaitEnded, sizeof(address_t)) },
+
+				// added in version 1.1
+				{ MANA_FILE_FORMAT_DEBUG_PARAMETER(Swap, 0) },
+				{ MANA_FILE_FORMAT_DEBUG_PARAMETER(PowInteger, 0) },
+				{ MANA_FILE_FORMAT_DEBUG_PARAMETER(PowFloat, 0) }
 			}
 		 };
 

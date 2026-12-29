@@ -51,6 +51,12 @@ namespace mana
 		AllocateEnd(size);
 	}
 
+	inline void Stack::Swap()
+	{
+		MANA_ASSERT(2 <= mUsedSize);
+		std::swap(mBuffer.get()[mUsedSize - 1], mBuffer.get()[mUsedSize - 2]);
+	}
+
 	inline void Stack::Remove(const address_t size)
 	{
 		MANA_ASSERT(size <= mUsedSize);

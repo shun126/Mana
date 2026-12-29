@@ -1,0 +1,9 @@
+actor Root
+{
+	action main()
+	{
+		int values[3];
+		float index = 1.0;
+		values[index] = 1;
+	}
+}

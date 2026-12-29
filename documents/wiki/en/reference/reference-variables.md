@@ -140,6 +140,8 @@ grid[row][column]
 
 An array with several dimensions is an array of rows. A row can be assigned to an array of the same size, such as `values = grid[row];`.
 
+An index must be an integer, such as an `int`. Other types are an error.
+
 If an index decided at run time is outside its dimension of the array, the current VM stops that Actor with a `ScriptError` and does not continue the out-of-range access.
 
 ## `allocate` and `static`

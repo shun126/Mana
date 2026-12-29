@@ -520,6 +520,54 @@ namespace mana
 		}
 	}
 
+	void LocalSemanticAnalyzer::CheckPriorityType(const std::shared_ptr<SyntaxNode>& node) const
+	{
+		// 型が決まらない式は、意味解析の時点でエラーを報告しています
+		const std::shared_ptr<TypeDescriptor> type = node ? node->GetTypeDescriptor() : nullptr;
+		if (type && (type->GetId() < TypeDescriptor::Id::Char || TypeDescriptor::Id::Int < type->GetId()))
+			CompileError("non-integer expression used as priority");
+	}
+
+	std::shared_ptr<SyntaxNode> LocalSemanticAnalyzer::GetVariable(const std::shared_ptr<SyntaxNode>& node)
+	{
+		std::shared_ptr<SyntaxNode> variable = node;
+		while (variable && (variable->Is(SyntaxNode::Id::MemberVariable) || variable->Is(SyntaxNode::Id::Array)))
+			variable = variable->GetLeftNode();
+		return variable && variable->Is(SyntaxNode::Id::Identifier) ? variable : nullptr;
+	}
+
+	void LocalSemanticAnalyzer::CheckMemberOwner(const std::shared_ptr<SyntaxNode>& node)
+	{
+		if (node == nullptr || node->Is(SyntaxNode::Id::Identifier))
+			return;
+
+		// `.` と `[]` が続く場合は、内側のノードで調べ終わっています
+		if (node->IsNot(SyntaxNode::Id::MemberVariable) && node->IsNot(SyntaxNode::Id::Array))
+			CompileError("cannot access a member or an element of a value that is not a variable");
+	}
+
+	bool LocalSemanticAnalyzer::IsAssignable(const std::shared_ptr<SyntaxNode>& node)
+	{
+		const std::shared_ptr<SyntaxNode> variable = GetVariable(node);
+		if (variable == nullptr)
+			return false;
+
+		const std::shared_ptr<Symbol> symbol = variable->GetSymbol();
+		if (symbol == nullptr)
+			return true; // 見つからない名前は、名前を解決した時点でエラーを報告しています
+
+		switch (symbol->GetClassTypeId())
+		{
+		case Symbol::ClassTypeId::StaticVariable:
+		case Symbol::ClassTypeId::GlobalVariable:
+		case Symbol::ClassTypeId::ActorVariable:
+		case Symbol::ClassTypeId::LocalVariable:
+			return true;
+		default:
+			return false;
+		}
+	}
+
 	void LocalSemanticAnalyzer::ResolveSwitchLabels(const std::shared_ptr<SyntaxNode>& node)
 	{
 		// 型が決まらない式は、意味解析の時点でエラーを報告しています
@@ -807,16 +855,7 @@ DO_RECURSIVE:
 			PostResolverResolve(node->GetLeftNode());
 			MANA_ASSERT(node->GetRightNode() == nullptr);
 			MANA_ASSERT(node->GetBodyNode() == nullptr);
-			{
-				// 型が決まらない式は、意味解析の時点でエラーを報告しています
-				const std::shared_ptr<TypeDescriptor> priorityType = node->GetLeftNode() ? node->GetLeftNode()->GetTypeDescriptor() : nullptr;
-				if (priorityType && (priorityType->GetId() < TypeDescriptor::Id::Char || TypeDescriptor::Id::Int < priorityType->GetId()))
-					CompileError("non-integer expression used as rollback priority");
-
-				// 代入は値をスタックに残さないので、Priority として取り出せません
-				if (node->GetLeftNode() && node->GetLeftNode()->Is(SyntaxNode::Id::Assign))
-					CompileError("assignment used as rollback priority");
-			}
+			CheckPriorityType(node->GetLeftNode());
 			break;
 
 		case SyntaxNode::Id::Switch:
@@ -843,6 +882,7 @@ DO_RECURSIVE:
 		case SyntaxNode::Id::Join:
 			PostResolverResolve(node->GetLeftNode());
 			PostResolverResolve(node->GetRightNode());
+			CheckPriorityType(node->GetLeftNode());
 			MANA_ASSERT(node->GetBodyNode() == nullptr);
 			break;
 
@@ -860,6 +900,7 @@ DO_RECURSIVE:
 
 		case SyntaxNode::Id::Request:
 			PostResolverResolve(node->GetLeftNode());
+			CheckPriorityType(node->GetLeftNode());
 			ResolveActionReference(node, node->GetString());
 			MANA_ASSERT(node->GetBodyNode() == nullptr);
 			break;
@@ -867,6 +908,7 @@ DO_RECURSIVE:
 		case SyntaxNode::Id::AwaitStart:
 		case SyntaxNode::Id::Await:
 			PostResolverResolve(node->GetLeftNode());
+			CheckPriorityType(node->GetLeftNode());
 			ResolveActionReference(node, node->GetString());
 			MANA_ASSERT(node->GetBodyNode() == nullptr);
 			if (const auto& currentBlockTypeDescriptor = GetSymbolFactory()->GetCurrentBlockTypeDescriptor())
@@ -1282,13 +1324,15 @@ DO_RECURSIVE:
 				TypeDescriptor::Id t1, t2;
 				if (GetNodeType(&t1, &t2, node))
 				{
-					if (t2 == TypeDescriptor::Id::Void || t2 > TypeDescriptor::Id::Float)
+					const bool isIntegerSubscript = TypeDescriptor::Id::Char <= t2 && t2 <= TypeDescriptor::Id::Int;
+					if (!isIntegerSubscript)
 						CompileError("non-integer expression used as subscript");
 					if (t1 != TypeDescriptor::Id::Array)
 						CompileError("subscript specified to non-array");
 					else
 					{
-						if (node->GetRightNode()->Is(SyntaxNode::Id::Const))
+						CheckMemberOwner(node->GetLeftNode());
+						if (isIntegerSubscript && node->GetRightNode()->Is(SyntaxNode::Id::Const))
 						{
 							MANA_ASSERT(
 								node->GetRightNode()->GetTypeDescriptor() == GetTypeDescriptorFactory()->Get(TypeDescriptor::Id::Char) ||
@@ -1311,6 +1355,9 @@ DO_RECURSIVE:
 			PostResolverResolve(node->GetRightNode());
 			MANA_ASSERT(node->GetBodyNode() == nullptr);
 
+			// エラーで終わる場合も、値を使う式のために型を決めておきます
+			ResolveTypeFromChildNode(node);
+
 			if (node->GetLeftNode()->Is(SyntaxNode::Id::Identifier) &&
 				node->GetLeftNode()->GetString() == "this")
 			{
@@ -1318,7 +1365,7 @@ DO_RECURSIVE:
 				return;
 			}
 
-			if (node->GetLeftNode()->Is(SyntaxNode::Id::Const))
+			if (node->GetLeftNode()->Is(SyntaxNode::Id::Const) && node->GetLeftNode()->GetSymbol())
 			{
 				CompileError({ "already initialized constant '", node->GetLeftNode()->GetSymbol()->GetName(), "'" });
 				return;
@@ -1335,8 +1382,23 @@ DO_RECURSIVE:
 					return;
 				}
 			}
+			if (!IsAssignable(node->GetLeftNode()))
+			{
+				CompileError("cannot assign to an expression that is not a variable");
+				return;
+			}
 			AutoCast(node);
 			TypeDescriptor::Compatible(node->GetLeftNode()->GetTypeDescriptor(), node->GetRightNode()->GetTypeDescriptor());
+			break;
+
+		case SyntaxNode::Id::AssignValue:
+		case SyntaxNode::Id::CompoundAssignValue:
+		case SyntaxNode::Id::PostfixValue:
+		case SyntaxNode::Id::CompoundTarget:
+			PostResolverResolve(node->GetLeftNode());
+			ResolveTypeFromChildNode(node);
+			MANA_ASSERT(node->GetRightNode() == nullptr);
+			MANA_ASSERT(node->GetBodyNode() == nullptr);
 			break;
 
 		case SyntaxNode::Id::Call:
@@ -1488,6 +1550,7 @@ DO_RECURSIVE:
 
 		case SyntaxNode::Id::MemberFunction:
 			PostResolverResolve(node->GetLeftNode());
+			CheckMemberOwner(node->GetLeftNode());
 			PostResolverResolve(node->GetRightNode());
 			MANA_ASSERT(node->GetBodyNode() == nullptr);
 			{
@@ -1531,6 +1594,7 @@ DO_RECURSIVE:
 		case SyntaxNode::Id::MemberVariable:
 		{
 			PostResolverResolve(node->GetLeftNode());
+			CheckMemberOwner(node->GetLeftNode());
 			MANA_ASSERT(node->GetRightNode() == nullptr);
 			MANA_ASSERT(node->GetBodyNode() == nullptr);
 

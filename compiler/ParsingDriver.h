@@ -123,6 +123,11 @@ namespace mana
 
 		// expression
 		static std::shared_ptr<SyntaxNode> CreateAssign(const std::shared_ptr<SyntaxNode>& leftHand, const std::shared_ptr<SyntaxNode>& rightHand);
+		/**
+		 * Create `left = right` whose value can be used by the surrounding expression.
+		 * 周りの式から値を使える `left = right` を作ります。
+		 */
+		static std::shared_ptr<SyntaxNode> CreateAssignValue(const std::shared_ptr<SyntaxNode>& leftHand, const std::shared_ptr<SyntaxNode>& rightHand);
 		static std::shared_ptr<SyntaxNode> CreateLogicalAnd(const std::shared_ptr<SyntaxNode>& leftHand, const std::shared_ptr<SyntaxNode>& rightHand);
 		static std::shared_ptr<SyntaxNode> CreateLogicalOr(const std::shared_ptr<SyntaxNode>& leftHand, const std::shared_ptr<SyntaxNode>& rightHand);
 		static std::shared_ptr<SyntaxNode> CreateAdd(const std::shared_ptr<SyntaxNode>& leftHand, const std::shared_ptr<SyntaxNode>& rightHand);
@@ -155,6 +160,12 @@ namespace mana
 		static std::shared_ptr<SyntaxNode> CreateRightShiftAndAssign(const std::shared_ptr<SyntaxNode>& leftHand, const std::shared_ptr<SyntaxNode>& rightHand);
 		std::shared_ptr<SyntaxNode> CreateIncrement(const std::shared_ptr<SyntaxNode>& expression);
 		std::shared_ptr<SyntaxNode> CreateDecrement(const std::shared_ptr<SyntaxNode>& expression);
+		/**
+		 * Create a postfix ++ or --. Its value is the one before the assignment.
+		 * 後置の ++ と -- を作ります。値は代入前のものです。
+		 */
+		std::shared_ptr<SyntaxNode> CreatePostfixIncrement(const std::shared_ptr<SyntaxNode>& expression);
+		std::shared_ptr<SyntaxNode> CreatePostfixDecrement(const std::shared_ptr<SyntaxNode>& expression);
 		/**
 		 * Create a statement from an expression. An assignment leaves no value, so it is returned as is.
 		 * 式から文を作ります。代入は値を残さないので、そのまま返します。
@@ -214,6 +225,29 @@ namespace mana
 		static std::shared_ptr<SyntaxNode> CreateVariableSizeNode(const std::string_view& identifier);
 
 	private:
+		/**
+		 * Create the node that reads the target of a compound assignment as an operand.
+		 * 複合代入の代入先を、オペランドとして読み出すノードを作ります。
+		 */
+		static std::shared_ptr<SyntaxNode> CreateCompoundTarget(const std::shared_ptr<SyntaxNode>& leftHand);
+
+		/**
+		 * Create a compound assignment whose value can be used by the surrounding expression.
+		 * 周りの式から値を使える複合代入を作ります。
+		 * @param	leftHand	Target of the assignment / 代入先
+		 * @param	operation	Operation whose first operand is the CompoundTarget / 最初のオペランドが CompoundTarget の演算
+		 * @param	id			CompoundAssignValue or PostfixValue
+		 */
+		static std::shared_ptr<SyntaxNode> CreateCompoundAssignValue(const std::shared_ptr<SyntaxNode>& leftHand, const std::shared_ptr<SyntaxNode>& operation, const SyntaxNode::Id id);
+
+		/**
+		 * Get the assignment without its value, for an expression used as a statement.
+		 * 文として使われる式から、値を残さない代入を取り出します。
+		 * @return	The Assign node, or the expression itself if it is not an assignment
+		 *			Assign ノード。代入でなければ、渡された式そのもの
+		 */
+		static std::shared_ptr<SyntaxNode> RemoveAssignValue(const std::shared_ptr<SyntaxNode>& expression);
+
 		static std::shared_ptr<SyntaxNode> AppendNode(const std::shared_ptr<SyntaxNode>& base, const std::shared_ptr<SyntaxNode>& next);
 
 		/**

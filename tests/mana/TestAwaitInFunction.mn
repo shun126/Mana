@@ -1,0 +1,36 @@
+// actor の外で定義した関数でも、await と awaitStart を使えます
+
+actor Npc
+{
+	action talk()
+	{
+		yield();
+		print("talk\n");
+	}
+}
+
+int WaitForTalk()
+{
+	int value = 3;
+	await(1, Npc->talk());
+	return value;
+}
+
+namespace Game
+{
+	void StartTalk()
+	{
+		awaitStart(1, Npc->talk());
+		print("started\n");
+	}
+}
+
+actor Root
+{
+	action main()
+	{
+		print("returned %d\n", WaitForTalk());
+		Game::StartTalk();
+		join(0, Npc);
+	}
+}

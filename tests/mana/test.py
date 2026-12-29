@@ -134,6 +134,31 @@ success('TestArrayMultidimensional.mn',
 	'locals: 1\n')
 fail('TestArrayMultidimensionalRange.mn', 'subscript range over')
 fail('TestArrayMultidimensionalRow.mn', 'array size unmatched')
+fail('TestArraySubscriptType.mn', 'non-integer expression used as subscript')
+success('TestAssignmentValue.mn',
+	'postfix 6 5 5 6\n'
+	'prefix 6 6 5 5\n'
+	'chain 3 3 3 0 -3 6\n'
+	'global 2 1\n'
+	'char 44 44 127 -128\n'
+	'short 4464 4464\n'
+	'float 2.750000 0.500000 2\n'
+	'string abc abc\n'
+	'array 3 7 8 9\n'
+	'index index index 10 10 10\n'
+	'index index index -128 -56\n'
+	'struct 4 6 4 6 7 7 8\n'
+	'while 1 while 2 while 3 2 if 0 switch 1 5 5\n'
+	'count 2 0\n'
+	'count 5 1\n')
+fail('TestAssignmentCondition.mn', "can't assign expression in condition")
+fail('TestAssignmentTarget.mn', 'cannot assign to an expression that is not a variable')
+fail('TestAssignmentTargetActor.mn', 'cannot assign to an expression that is not a variable')
+success('TestAwaitInFunction.mn',
+	'talk\n'
+	'returned 3\n'
+	'started\n'
+	'talk\n')
 success('TestCompare.mn',
 	'255 300: 110001\n'
 	'300 255: 001101\n'
@@ -153,6 +178,7 @@ success('TestCompare.mn',
 	'logical: 010\n'
 	'for: 300\n'
 	'while: 1000\n')
+fail('TestConstantDivideByZero.mn', 'division by zero in constant expression')
 fail('TestConstDeclInvalidAssign.mn', 'cannot assign to const')
 fail('TestConstDeclInvalidCall.mn', 'constant expression')
 fail('TestConstDeclInvalidDefine.mn', 'syntax error')
@@ -229,6 +255,22 @@ success('TestNamespaceScope.mn',
 	'locals: 1\n')
 fail('TestNamespaceScopeAmbiguous.mn', "ambiguous symbol reference 'gValue': A::gValue, B::gValue")
 fail('TestNamespaceScopeHidden.mn', "incomplete type name 'gValue'")
+fail('TestMemberOfReturnValue.mn', 'cannot access a member or an element of a value that is not a variable')
+success('TestPower.mn',
+	'81 512 18\n'
+	'1 -27 -2147483648\n'
+	'0 1 -1\n'
+	'2.250000 2.000000\n'
+	'8 1.414214 5\n'
+	'mana: actor Root halted: script error: division by zero\n')
+fail('TestPriorityTypeAwait.mn', 'non-integer expression used as priority')
+fail('TestPriorityTypeAwaitStart.mn', 'non-integer expression used as priority')
+fail('TestPriorityTypeJoin.mn', 'non-integer expression used as priority')
+fail('TestPriorityTypeRequest.mn', 'non-integer expression used as priority')
+success('TestRefuse.mn',
+	'fall\n'
+	'refused\n'
+	'guard\n')
 success('TestRollback.mn',
 	'== base\n'
 	'low start\n'
@@ -250,6 +292,10 @@ success('TestRollback.mn',
 	'low start\n'
 	'mid start\n'
 	'low end 10\n'
+	'== assignment\n'
+	'low start\n'
+	'mid start\n'
+	'low end 10\n'
 	'== call\n'
 	'low start\n'
 	'mid start\n'
@@ -266,8 +312,7 @@ success('TestRollback.mn',
 	'mid start\n'
 	'waiter resumed\n'
 	'== end\n')
-fail('TestRollbackAssign.mn', 'assignment used as rollback priority')
-fail('TestRollbackType.mn', 'non-integer expression used as rollback priority')
+fail('TestRollbackType.mn', 'non-integer expression used as priority')
 success('TestSizeof.mn',
 	'basic: 1 2 1 4 4\n'
 	'struct: 12 20 12\n'

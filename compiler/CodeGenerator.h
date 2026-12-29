@@ -96,6 +96,36 @@ namespace mana
 		 */
 		void DiscardValue(const std::shared_ptr<TypeDescriptor>& type) const;
 
+		/**
+		 * Emit an instruction that duplicates the value of the given type at the top of the stack.
+		 * スタックの一番上にある、指定した型の値を複製する命令を出力します。
+		 * @param	type	Type of the value / 値の型
+		 */
+		void DuplicateValue(const std::shared_ptr<TypeDescriptor>& type) const;
+
+		/**
+		 * Whether an Assign node was made from a compound assignment, ++ or --.
+		 * Assign ノードが、複合代入、++、-- から作られたものかを調べます。
+		 */
+		[[nodiscard]] static bool IsCompoundAssign(const std::shared_ptr<SyntaxNode>& assign);
+
+		/**
+		 * Whether finding the address of an assignment target evaluates a subscript that is not a constant.
+		 * 代入先のアドレスを求める時に、定数ではない添字を評価するかを調べます。
+		 */
+		[[nodiscard]] static bool HasVariableSubscript(const std::shared_ptr<SyntaxNode>& target);
+
+		/**
+		 * Generate an assignment, and leave its value on the stack if it is used.
+		 * 代入を生成します。値が使われる場合は、スタックに残します。
+		 * @param	node		Assign node / Assign ノード
+		 * @param	valueId		Assign to leave nothing, PostfixValue for the value before the assignment,
+		 *						AssignValue or CompoundAssignValue for the stored value
+		 *						何も残さないなら Assign、代入前の値なら PostfixValue、格納した値なら
+		 *						AssignValue か CompoundAssignValue
+		 */
+		void Assign(const std::shared_ptr<SyntaxNode>& node, const SyntaxNode::Id valueId);
+
 		static void ConditionCheck(const std::shared_ptr<SyntaxNode>& tree);
 		address_t ConditionCore(const std::shared_ptr<SyntaxNode>& tree);
 		address_t Condition(const std::shared_ptr<SyntaxNode>& tree, const bool match);
@@ -115,5 +145,9 @@ namespace mana
 
 		std::shared_ptr<Symbol> mActorSymbolEntryPointer;
 		std::shared_ptr<Symbol> mFunctionSymbolEntryPointer;
+
+		//! true while the address of a compound assignment target is on the stack, until CompoundTarget reads it
+		//! 複合代入の代入先のアドレスがスタックにあり、CompoundTarget がまだ読み出していない間だけ true です
+		bool mCompoundTargetAddressIsReady = false;
 	};
 }

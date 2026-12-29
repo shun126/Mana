@@ -1,0 +1,9 @@
+actor Root
+{
+	action main()
+	{
+		int value = 1;
+		if (value = 0)
+			print("error\n");
+	}
+}

@@ -21,7 +21,7 @@ request(10, NPC->talk());
 第1引数は Priority、第2引数は Action 参照です。
 `()` を付けた形が正式な構文で、空の `()` は糖衣構文として省略できます。`Actor->action` と `Actor->action()` はどちらも引数なしの Action を参照します。これ自体が Action を実行するのではなく、`request` が実行を要求します。Action の引数はまだ使用できません。
 
-Priority は値が大きいほど高くなります。
+Priority は値が大きいほど高くなります。`int` などの整数で指定します。それ以外の型はエラーになります。
 
 ## Action 参照
 

@@ -24,7 +24,7 @@ The form with `()` is canonical, and the empty `()` may be omitted as shorthand:
 to an Action with no arguments. Neither form runs the Action directly; `request`
 sends the execution request. Action arguments are not supported yet.
 
-The larger the value, the higher the Priority.
+The larger the value, the higher the Priority. It must be an integer, such as an `int`. Other types are an error.
 
 ## Action references
 

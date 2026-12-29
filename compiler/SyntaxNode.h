@@ -27,6 +27,20 @@ namespace mana
 		{
 			Array,								//!< variable[argument] =
 			Assign,								//!< =
+			/**
+			 * Value of `=`, a compound assignment or a prefix ++ / --, and a postfix ++ / --. The left node is
+			 * the Assign. An assignment used as a statement is the Assign alone, because its value is not needed.
+			 * それぞれ `=`、複合代入と前置の ++ / --、後置の ++ / -- の値です。左ノードは Assign です。
+			 * 文として書かれた代入は値を使わないので、Assign だけになります。
+			 */
+			AssignValue,
+			CompoundAssignValue,
+			PostfixValue,
+			/**
+			 * The target of a compound assignment, read as the left operand of its operator.
+			 * 複合代入の代入先を、演算子の左オペランドとして読み出すノードです。
+			 */
+			CompoundTarget,
 			CallArgument,						//!< 引数（呼び出し）
 			DeclareArgument,					//!< 引数（宣言）
 			Const,								//!< 定数

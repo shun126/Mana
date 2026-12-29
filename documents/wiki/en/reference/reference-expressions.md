@@ -55,7 +55,18 @@ count += 1
 speed *= 2.0
 ```
 
-The target of an assignment is something writable, such as a variable or a member.
+The target of an assignment is something writable, such as a variable or a member. Assigning to any other expression is an error.
+
+The value of an assignment is the value stored in its target. It can be used in an expression.
+
+```mana
+first = second = 3;
+while ((rest = rest - 1) > 0)
+{
+}
+```
+
+However, using the value of `=` directly as a condition, such as `if (count = 0)`, is an error. This finds a mistyped `==`.
 
 ## The conditional operator
 

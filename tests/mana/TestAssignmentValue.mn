@@ -1,0 +1,128 @@
+// 代入、複合代入、++、-- は、式の中で値として使えます
+
+struct Position
+{
+	int x;
+	char c[3];
+
+	int add(int value)
+	{
+		return x += value;
+	}
+
+	int next()
+	{
+		return x++;
+	}
+}
+
+int gFirst = 1;
+int gSecond = gFirst++;
+
+int GetIndex()
+{
+	print("index ");
+	return 1;
+}
+
+actor Counter
+{
+	int mCount;
+
+	action count()
+	{
+		print("count %d %d\n", priority, mCount++);
+	}
+}
+
+actor Root
+{
+	action main()
+	{
+		int i = 5;
+		int j = i++;
+		print("postfix %d %d", i, j);
+		j = i--;
+		print(" %d %d\n", i, j);
+		j = ++i;
+		print("prefix %d %d", i, j);
+		j = --i;
+		print(" %d %d\n", i, j);
+
+		int k;
+		i = j = k = 3;
+		print("chain %d %d %d", i, j, k);
+		i += j -= k *= 2;
+		print(" %d %d %d\n", i, j, k);
+		print("global %d %d\n", gFirst, gSecond);
+
+		// 値は、代入先の型に変換した後のものです
+		char c;
+		i = c = 300;
+		print("char %d %d", c, i);
+		c = 127;
+		i = c++;
+		j = c;
+		print(" %d %d\n", i, j);
+		short s;
+		i = s = 70000;
+		print("short %d %d\n", s, i);
+		float f = 0.5;
+		float g = f++;
+		i = f = 2.75;
+		print("float %f %f %d\n", f, g, i);
+		string text;
+		string copy = text = "abc";
+		print("string %s %s\n", text, copy);
+
+		// 添字は1回だけ評価します
+		int values[4];
+		i = 0;
+		values[i++] = 7;
+		values[i++] = 8;
+		values[i++] += 9;
+		print("array %d %d %d %d\n", i, values[0], values[1], values[2]);
+		values[GetIndex()] += 2;
+		j = values[GetIndex()]++;
+		k = --values[GetIndex()];
+		print("%d %d %d\n", j, k, values[1]);
+		char bytes[3];
+		bytes[GetIndex()] = 127;
+		j = ++bytes[GetIndex()];
+		k = bytes[GetIndex()] = 200;
+		print("%d %d\n", j, k);
+
+		Position p;
+		Position q;
+		Position r;
+		p.x = 4;
+		p.c[2] = 6;
+		r = q = p;
+		print("struct %d %d %d %d", q.x, q.c[2], r.x, r.c[2]);
+		i = p.add(3);
+		j = p.next();
+		print(" %d %d %d\n", i, j, p.x);
+
+		// 条件の中でも使えます
+		i = 0;
+		while (i++ < 3)
+			print("while %d ", i);
+		while ((i -= 2) > 0)
+			print("%d ", i);
+		if ((j = i) == 0)
+			print("if %d ", j);
+		switch (i++)
+		{
+		case 0:
+			print("switch %d", i);
+			break;
+		}
+		j = i == 1 ? k = 5 : 6;
+		print(" %d %d\n", j, k);
+
+		i = 2;
+		request(i++, Counter->count());
+		join(0, Counter);
+		request(i = 5, Counter->count());
+	}
+}
