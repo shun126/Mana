@@ -1,4 +1,4 @@
-name: build
+name: Build and analysis
 on: [push]
 jobs:
   BuildOnUbuntu:

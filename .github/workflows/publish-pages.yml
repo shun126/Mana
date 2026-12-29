@@ -101,6 +101,7 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: build/pages
+          retention-days: 3
           # build/pages/.nojekyll must reach the deployment.
           include-hidden-files: true
 

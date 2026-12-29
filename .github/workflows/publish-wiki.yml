@@ -67,7 +67,7 @@ jobs:
           name: wiki
           path: build/wiki/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 3
 
   publish:
     name: Publish to the GitHub Wiki
