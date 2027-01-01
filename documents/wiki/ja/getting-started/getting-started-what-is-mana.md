@@ -48,5 +48,5 @@ flowchart LR
 ## 自分に合う入口を選ぶ
 
 - プログラミングが初めてなら、次の [テキストでプログラムを書く](./getting-started-programming-basics.md) へ進んでください。
-- ファイルの編集やターミナルの操作に慣れているなら、[Mana を使う準備](./getting-started-installation.md) から始められます。
+- ファイルの編集やターミナルの操作に慣れているなら、[配布版のセットアップ](./getting-started-download.md) から始められます。
 - C++ アプリケーションへ組み込みたい場合は、[組み込みガイド](../integration/README.md) を参照してください。

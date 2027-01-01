@@ -117,6 +117,14 @@ for (const name of EXAMPLES) {
   });
 }
 
+test("the guard refuses an alarm at the occupied dialogue priority", async () => {
+  const { runtime, output } = await createRuntime();
+  const source = readExample("request").replace("kAlarm = 100", "kAlarm = 10");
+  const { result, text } = compileAndRun(runtime, output, { "main.mn": source });
+  assert.ok(result.success, JSON.stringify(result.diagnostics));
+  assert.strictEqual(text, readExpected("request").replace(/^@scene ring .*\n/m, ""));
+});
+
 test("a syntax error comes back as a diagnostic with a line number", async () => {
   const { runtime, output } = await createRuntime();
   const { result } = compileAndRun(runtime, output, { "main.mn": SYNTAX_ERROR });

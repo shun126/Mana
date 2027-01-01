@@ -1,50 +1,31 @@
-# Mana Language Reference
+# Syntax and execution quick reference
 
-This section is a reference for looking up Mana's syntax and language features precisely.
+The snippets go inside an action. They use the `Guide` and `Gate` actors from the [gate example](../tutorial/tutorial-small-event.md).
 
-The Tutorial is for "learning in order", and Concepts is for understanding "why it works that way". The Language Reference puts first being able to check syntax, constraints and examples by topic.
+| Task | Syntax | Details |
+| --- | --- | --- |
+| Request dialogue and continue | `request(10, Guide->talk());` | [Request](./reference-request.md) |
+| Wait for dialogue before continuing | `await(10, Guide->talk());` | [Synchronization](../tutorial/tutorial-wait-and-synchronization.md) |
+| Wait until the gate can start opening | `awaitStart(10, Gate->open());` | [Request](./reference-request.md) |
+| Wait without sending a request | `join(0, Guide);` | [Execution control](./reference-execution-control.md) |
+| Give up the current turn | `yield();` | [Execution model](../concepts/concept-execution-model.md) |
+| Initialize state | `bool hasKey = false;` | [Types](./reference-types.md) · [Variables](./reference-variables.md) |
+| Branch on a condition | `if (hasKey) { await(10, Gate->open()); }` | [Statements](./reference-statements.md) · [Operators](./reference-operators.md) |
 
-## Basics
+## Priority boundaries
 
-1. [Source code structure](./reference-source-code.md)
-2. [Types](./reference-types.md)
-3. [Variables](./reference-variables.md)
-4. [Constants](./reference-constants.md)
-5. [Expressions](./reference-expressions.md)
-6. [Operators](./reference-operators.md)
-7. [Statements](./reference-statements.md)
+For the first two rows, assume a request at priority 10 was accepted. Each column gives the target’s **current** priority.
 
-## Functions and data types
+| Command | 100 | 10 | 0 |
+| --- | --- | --- | --- |
+| `awaitStart(10, …)` | Wait | Continue | Continue |
+| `await(10, …)` | Wait | Wait | Continue |
+| `join(10, …)` (no new request) | Wait | Continue | Continue |
 
-8. [Function](./reference-functions.md)
-9. [Struct](./reference-struct.md)
+`awaitStart` does not guarantee that the first statement has run. If the target rejects the request, both `awaitStart` and `await` continue immediately. See [acceptance rules and restrictions on self](./reference-request.md).
 
-## The Actor execution model
+## Files and commands
 
-10. [Actor](./reference-actor.md)
-11. [Action](./reference-action.md)
-12. [Request](./reference-request.md)
-13. [Execution control](./reference-execution-control.md)
-
-## Structure and integration
-
-14. [Module](./reference-module.md)
-15. [Phantom](./reference-phantom.md)
-16. [Namespace and using](./reference-namespace.md)
-17. [Native Function](./reference-native.md)
-18. [Source files and import / include](./reference-source-files.md)
-19. [Predefined symbols](./reference-predefined-symbols.md)
-20. [CLI](./reference-cli.md)
-
-## How the pages are written
-
-Where possible, each page explains things in this order:
-
-1. Overview
-2. Syntax
-3. Behaviour
-4. Constraints
-5. Examples
-6. Related topics
-
-This reference is based on the current compiler, VM and tests. Where old syntax remains in the former Primer, the current implementation takes precedence.
+- Use `import "town.mn";` to load a file once. [How include differs](./reference-source-files.md) · [Namespaces](./reference-namespace.md)
+- In a terminal, `mana main.mn` runs the source, `mana main.mn -o game.mx` saves the program and `mana --execute game.mx` runs the saved program. [CLI options](./reference-cli.md)
+- [Functions](./reference-functions.md) · [Structs](./reference-struct.md) · [Actors](./reference-actor.md) · [Actions](./reference-action.md) · [Calling C++](./reference-native.md)

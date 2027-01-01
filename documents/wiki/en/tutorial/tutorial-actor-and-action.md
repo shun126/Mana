@@ -6,7 +6,7 @@ This page separates two ideas: defining a behaviour, and running it.
 
 ## Run it and see
 
-This is the **whole file**. Save it in the Mana folder as `lesson.mn` and run `mana lesson.mn` from the terminal you set up on the setup page. Replace the previous chapter's code with the whole file rather than adding to it.
+[Open this example in the browser](https://shun126.github.io/Mana/playground/?lang=en#02-actor) and press **Run**. To run it locally, save the **whole file** below as `lesson.mn` and run `mana lesson.mn`.
 
 ```mana
 actor Guide
@@ -29,7 +29,7 @@ actor Guide
 Guide: Ready.
 ```
 
-You can also run the [finished code that comes with Mana](../../../../examples/tutorial/02-actor.mn) from the Mana folder with this command.
+You can also run the [finished code in the repository](../../../../examples/tutorial/02-actor.mn) from the Mana folder with this command.
 
 ```text
 mana examples/tutorial/02-actor.mn

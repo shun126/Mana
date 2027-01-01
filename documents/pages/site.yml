@@ -4,7 +4,8 @@
 # renders them. The site introduces Mana; the manual itself lives in the Wiki.
 
 title: Mana
-tagline: Actor-oriented scripting language for game events
+tagline: Script game events in Mana, try them in your browser and embed them in C++.
+share_image: https://shun126.github.io/Mana/assets/common/gate.webp
 
 default_language: ja
 

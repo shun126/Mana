@@ -45,6 +45,14 @@ documents/pages/    ──┼─→ documents/tools/ ─→ build/ ─→ GitHub
 documents/assets/   ──┘
 ```
 
+## 読者と目的
+
+- **Pages** は初めて訪れたゲーム開発者向けです。ひとつの場面で効果を見せ、同じコードを Playground で開き、Wiki の実習へ案内します。トップのコードと出力の抜粋は `pages/playground/examples/request.mn` と `web/tests/expected/request.txt` に合わせます。
+- **Wiki** は入門とリファレンスです。Home から、動かす・作る・調べる・問題を直す・組み込む目的ごとに該当する節へ案内します。各節末のリンクは、目次と別言語の同じ節へ戻ります。
+- Playground の「Request」では `request.mn` の各 Actor が `scene("ring", "Bell: ...")` のように動作と字幕を指定します。`gate-scene.js` は実行後に `@scene 動作 字幕` の行を読み取り、先頭60件までを順に描画します。これはこの例の表示規約で、Mana の組み込み命令ではありません。
+- Playground の教材はビルド時に `examples/tutorial/01-hello.mn` から `09-priority.mn` までをコピーします。教材を変更するときは原本を編集し、Wiki のコードと期待出力、Playground の選択肢と対応する節を確認してください。教材へのリンク例は `https://shun126.github.io/Mana/playground/?lang=ja#04-event` です。
+- Playground の実行確認には WebAssembly ビルドを `--playground-wasm build-web/web` で指定し、`python -m http.server 8000 --bind 127.0.0.1 --directory build/pages` で配信して `http://127.0.0.1:8000/ja/` を開きます。
+
 ## Wiki の構成
 
 `wiki/wiki.yml` の `pages` が、公開される Wiki ページと結合順を決めます。各言語 6 ページです。

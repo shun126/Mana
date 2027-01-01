@@ -722,10 +722,12 @@ class WikiGenerator:
         lines = ["# " + page.title(self.language, self.default_code), ""]
         if header:
             lines += [header, ""]
-        lines += ["## " + self.config.toc_title(self.language), ""]
+        toc = self.config.toc_title(self.language)
+        lines += ["## " + toc, "", '<a id="page-contents"></a>', ""]
         for section in sections:
             lines.append("- [%s](#%s)" % (section.title, section.anchor))
         lines.append("")
+        translations = self.counterpart(page)
         for section in sections:
             demoted = demote_headings(
                 section.body,
@@ -737,6 +739,12 @@ class WikiGenerator:
             lines.append("")
             lines.append(demoted.strip())
             lines.append("")
+            links = ["[↑ %s](#page-contents)" % toc]
+            links.extend(
+                "[%s](%s#%s)" % (language.label, name, section.anchor)
+                for language, name in translations
+            )
+            lines += [" · ".join(links), ""]
         return "\n".join(lines).rstrip() + "\n"
 
     def build_all(self):

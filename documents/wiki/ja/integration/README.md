@@ -1,6 +1,13 @@
-# Mana Integration
+# C++ に組み込む構成を選ぶ
 
-このセクションでは、Mana Compiler と Mana VM を C++ アプリケーションやゲームエンジンへ組み込む方法を説明します。
+[リリースの Assets](https://github.com/shun126/Mana/releases/latest) から、ホストが読み込むデータに合わせて選びます。
+
+| 用途 | 用意するもの | 最初に確認すること |
+| --- | --- | --- |
+| ゲームではコンパイル済みデータだけを実行する | `mana-runtime-…-source.zip` と [CLI](../reference/reference-cli.md) | 開発機で `mana main.mn -o game.mx` を実行し、ゲームの [VM](./integration-vm.md) で読み込む |
+| エディタやゲームでソースもコンパイルする | `mana-compiler-…-embedding.zip` | [最小構成](./integration-overview.md)で `mSucceeded` を確認し、成功したときだけ VM に渡す |
+
+まずは [Hello](../../../../examples/tutorial/01-hello.mn) を使い、読み込みと実行を確かめます。次に [Native Functions](./integration-native-functions.md) の加算例で `30` が返れば、Mana から C++ を呼んで結果を受け取る経路も確認できます。
 
 ## 全体像
 
@@ -26,17 +33,6 @@ VM::Run()
 
 Compiler へソースを供給する経路は `SourceResolver` で差し替えられ、コンパイル時の問題は `Diagnostic`、実行時の問題は Trace / ScriptError / FatalError などでホスト側へ通知できます。
 
-## 読む順番
-
-1. [組み込み概要](./integration-overview.md)
-2. [Compiler](./integration-compiler.md)
-3. [VM](./integration-vm.md)
-4. [Program Image](./integration-program-image.md)
-5. [Native Functions](./integration-native-functions.md)
-6. [SourceResolver](./integration-source-resolver.md)
-7. [Diagnostics](./integration-diagnostics.md)
-8. [Error Handling](./integration-error-handling.md)
-
 ## 目的別に探す
 
 | やりたいこと | ページ |
@@ -49,9 +45,3 @@ Compiler へソースを供給する経路は `SourceResolver` で差し替え�
 | エディタやアセットからソースを供給する | [SourceResolver](./integration-source-resolver.md) |
 | コンパイルエラーをIDEやCIへ表示する | [Diagnostics](./integration-diagnostics.md) |
 | 実行時エラーや内部Faultを扱う | [Error Handling](./integration-error-handling.md) |
-
-## 対象読者
-
-Language Reference が Mana スクリプトを書く人向けなのに対し、Integration は Mana をゲームやツールへ組み込む C++ 開発者向けです。
-
-Mana の言語仕様そのものを調べたい場合は [Language Reference](../reference/README.md) を参照してください。

@@ -1,7 +1,7 @@
-Event: A traveler reaches the gate.
-Guard: Halt! Who goes there?
-Guard: (The bell rings!)
-Guard: False alarm. You may pass.
-Gate: *creak* The gate opens.
+@scene arrive Traveler: Good evening!
+@scene halt Guard: Halt! Who goes there?
+@scene ring Bell: (The bell rings!)
+@scene pass Guard: You may pass.
+@scene open Gate: *creak* The gate opens.
+@scene enter Traveler: Thank you!
 Event: Finished.
-Traveler: Thank you!

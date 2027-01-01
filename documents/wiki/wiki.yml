@@ -41,19 +41,21 @@ pages:
 
   Getting-Started:
     title:
-      ja: Getting Started
+      ja: はじめに
       en: Getting Started
     files:
       - getting-started/README.md
       - getting-started/getting-started-what-is-mana.md
       - getting-started/getting-started-programming-basics.md
+      - getting-started/getting-started-download.md
       - getting-started/getting-started-installation.md
       - getting-started/getting-started-first-program.md
       - getting-started/getting-started-compile-and-run.md
+      - getting-started/getting-started-troubleshooting.md
 
   Tutorial:
     title:
-      ja: Tutorial
+      ja: チュートリアル
       en: Tutorial
     files:
       - tutorial/README.md
@@ -71,7 +73,7 @@ pages:
 
   Concepts:
     title:
-      ja: Concepts
+      ja: 実行の仕組み
       en: Concepts
     files:
       - concepts/README.md
@@ -86,7 +88,7 @@ pages:
 
   Language-Reference:
     title:
-      ja: Language Reference
+      ja: 言語リファレンス
       en: Language Reference
     files:
       - reference/README.md
@@ -113,7 +115,7 @@ pages:
 
   Integration:
     title:
-      ja: C++ Integration
+      ja: C++ への組み込み
       en: C++ Integration
     files:
       - integration/README.md
@@ -140,12 +142,12 @@ footer: |
 
   This manual is generated from `documents/wiki/` in [shun126/Mana](https://github.com/shun126/Mana). Edits made on the Wiki itself are overwritten on the next publish, so please send changes as pull requests to the repository.
 
-  [Website](https://shun126.github.io/Mana/) · [Report an issue](https://github.com/shun126/Mana/issues) · [License](https://github.com/shun126/Mana/blob/master/LICENSE.md)
+  [Website](https://shun126.github.io/Mana/) · [Report an issue](https://github.com/shun126/Mana/issues) · [License](https://github.com/shun126/Mana/blob/main/LICENSE.md)
 
 # Links that leave `documents/wiki/<source>/`, such as the runnable examples,
 # become links into the repository.
 repository:
   url: https://github.com/shun126/Mana
-  ref: master
+  ref: main
   # Paths are resolved relative to the repository root.
   document_root: documents

@@ -71,4 +71,4 @@ print("Welcome!\n");
 
 A program does not have to be finished in one go. Make a small change and check the result. An error is a clue for reviewing what you typed. You will practise reading errors later.
 
-Next, [Setting up Mana](./getting-started-installation.md) prepares the tool you use to run programs.
+Next, [run your first program in the browser](./getting-started-first-program.md) or [install a release build](./getting-started-download.md).

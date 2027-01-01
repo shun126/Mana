@@ -71,4 +71,4 @@ print("Welcome!\n");
 
 プログラムは、一度で完成させなくても構いません。小さく変更して、結果を確かめます。エラーは入力した内容を見直す手がかりです。エラーの読み方も後で練習します。
 
-次は [Mana を使う準備](./getting-started-installation.md) で、実行に使うツールを用意します。
+次は [ブラウザで最初のプログラムを動かす](./getting-started-first-program.md)か、[配布版を使う](./getting-started-download.md)手順へ進みます。

@@ -1,13 +1,13 @@
-# Getting Started with Mana
+# Edit your first line in a browser
 
-You start by writing code, saving it, and running it to print some text. At the end you look at how compilation works and fix an error.
+1. [Open Hello in the Playground](https://shun126.github.io/Mana/playground/?lang=en#01-hello). Press **Run** when it becomes available.
+2. Look for `Hello, Mana!` in Output. In the code, replace just `Hello, Mana!` with `Welcome!`. Keep the quotes and the trailing `\n`.
+3. Press **Run** again. You should see `Welcome!`. **Reset** restores the selected example.
 
-1. [What is Mana?](./getting-started-what-is-mana.md)
-2. [Writing a program as text](./getting-started-programming-basics.md)
-3. [Setting up Mana](./getting-started-installation.md)
-4. [Your first Mana program](./getting-started-first-program.md)
-5. [Compiling, running and fixing errors](./getting-started-compile-and-run.md)
+## Choose how to continue
 
-If you are used to editing files and working in a terminal, start from [setting up](./getting-started-installation.md). If you can already run `mana`, go ahead and run [your first program](./getting-started-first-program.md).
+- **Keep using the browser** — [Read the code](./getting-started-first-program.md), then try [Actors and actions](../tutorial/tutorial-actor-and-action.md). Use **Run** in place of the lesson’s save and terminal steps. Copy any code you want to keep before leaving the page.
+- **Save and run scripts locally** — [Install a release build](./getting-started-download.md). You can start without a development toolchain.
+- **Work on Mana itself** — [Build the repository](./getting-started-installation.md).
 
-Next comes the [Mana Tutorial](../tutorial/README.md).
+For unfamiliar symbols, see [Writing programs as text](./getting-started-programming-basics.md). If the output surprises you, [troubleshoot by symptom](./getting-started-troubleshooting.md).

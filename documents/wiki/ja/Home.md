@@ -1,32 +1,36 @@
-# Mana ドキュメント
+# Mana 入門とマニュアル
 
-Mana は、ゲーム内のキャラクターやイベントの進行を、テキストで記述するプログラミング言語です。処理を Actor と Action に分け、Request で連携させます。
+Mana はゲームイベントを書くためのスクリプト言語です。まず、会話のあとで門を開けるイベントを動かしてみましょう。
 
-初めての方は、文字を表示するところから始めて、会話して門を開ける小さなイベントを作りましょう。プログラミング未経験の方も、ソースファイルの作り方、コンパイル、エラーの直し方から学べます。
+## ブラウザで最初のイベントを動かす
 
-## 最初に読む
+[会話と門の例を開く](https://shun126.github.io/Mana/playground/?lang=ja#04-event)。**Run** を押すと、出力に次の3行が表示されます。
 
-1. [Mana とは](./getting-started/getting-started-what-is-mana.md)
-2. [テキストでプログラムを書く](./getting-started/getting-started-programming-basics.md)
-3. [Mana を使う準備](./getting-started/getting-started-installation.md)
-4. [はじめての Mana プログラム](./getting-started/getting-started-first-program.md)
-5. [コンパイルと実行・エラーの直し方](./getting-started/getting-started-compile-and-run.md)
+```text
+Guide: Welcome!
+Gate: Open.
+Event: Finished.
+```
 
-続いて [チュートリアル](./tutorial/README.md)で、Actor と Action を使ったイベントを作ります。ツールとターミナルの操作に慣れている方は、[最初のプログラム](./getting-started/getting-started-first-program.md)から試せます。
+`await(10, Guide->talk());` と `await(10, Gate->open());` を入れ替えてもう一度実行します。今度は門が先に開きます。
+**Reset** でコードを戻します。[なぜ順番が変わるのか](./tutorial/tutorial-small-event.md)を、進行役・案内役・門のやり取りから読み解きましょう。
 
-## 目的から探す
+## 初めて書く
 
-| やりたいこと | 読む場所 |
+| 出発点 | 次にやること |
 | --- | --- |
-| Mana を用意し、初めて動かす | [Getting Started](./getting-started/README.md) |
-| コードを書き、イベントを作る | [Tutorial](./tutorial/README.md) |
-| そのまま実行できる例を探す | [完成コード](../../../examples/tutorial/README.md) |
-| Actor の実行や待機の仕組みを理解する | [Concepts](./concepts/README.md) |
-| 構文や制約を正確に調べる | [Language Reference](./reference/README.md) |
-| C++ アプリケーションやゲームへ組み込む | [Integration](./integration/README.md) |
+| プログラムを書くのが初めて | [文字を表示して書き換える](./getting-started/README.md) → [記号とファイルの読み方](./getting-started/getting-started-programming-basics.md) |
+| 自分の PC で実行したい | [配布版を使う](./getting-started/getting-started-download.md) または [ソースからビルドする](./getting-started/getting-started-installation.md) |
+| 小さなゲームイベントを作りたい | [チュートリアル](./tutorial/README.md) → [鍵の有無で分岐する](./tutorial/tutorial-conditions.md) → [警告を割り込ませる](./tutorial/tutorial-priority.md) |
+| C++ のゲームに組み込みたい | [最小構成](./integration/integration-overview.md) → [ゲームループで実行する](./integration/integration-vm.md) → [ゲーム側の関数を呼ぶ](./integration/integration-native-functions.md) |
 
-教材ではターミナルに文字を表示して、処理の順序を確認します。ゲームの描画や音声を動かす部分は、組み込みガイドでゲーム本体側につなぎます。
+## 書きながら調べる
 
-## 文書について
+| 知りたいこと | 参照先 |
+| --- | --- |
+| 誰がどの処理を実行するか | [Actor と Action](./concepts/concept-actor-and-action.md) · [実行モデル](./concepts/concept-execution-model.md) |
+| 待つ・割り込む・元に戻る | [命令の選び方](./tutorial/tutorial-wait-and-synchronization.md) · [Request の受理条件](./reference/reference-request.md) · [実行制御](./reference/reference-execution-control.md) |
+| 変数・式・構文の早見表 | [言語リファレンス](./reference/README.md) · [CLI](./reference/reference-cli.md) |
+| 読み込みや動作がおかしい | [症状から原因を探す](./getting-started/getting-started-troubleshooting.md) · [C++ 側のエラー処理](./integration/integration-error-handling.md) |
 
-リポジトリの `documents` を原本とします。
+[全サンプル](../../../examples/README.md) · [実行の仕組み](./concepts/README.md) · [C++ 組み込みマニュアル](./integration/README.md)

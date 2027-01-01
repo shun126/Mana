@@ -48,5 +48,5 @@ In this guide, one command compiles and then runs your program. You do not have 
 ## Choose where to start
 
 - If you have never programmed before, continue with [Writing a program as text](./getting-started-programming-basics.md).
-- If you are used to editing files and working in a terminal, you can start from [Setting up Mana](./getting-started-installation.md).
+- If you are used to editing files and working in a terminal, you can start from [installing a release build](./getting-started-download.md).
 - If you want to embed Mana in a C++ application, see the [integration guide](../integration/README.md).

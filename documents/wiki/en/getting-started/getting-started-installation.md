@@ -1,4 +1,6 @@
-# Setting up Mana
+# Build Mana from source
+
+To run scripts without building the tools, [use a release build](./getting-started-download.md).
 
 The goal of this page is to run `mana --version` in a terminal and see the version information.
 

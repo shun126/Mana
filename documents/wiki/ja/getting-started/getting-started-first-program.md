@@ -1,6 +1,6 @@
 # はじめての Mana プログラム
 
-文字を表示し、その文字を自分で変更します。[準備ページ](./getting-started-installation.md)で設定したターミナルを使ってください。
+[ブラウザでこの例を開く](https://shun126.github.io/Mana/playground/?lang=ja#01-hello)場合は、保存とターミナル操作の代わりに **Run** を押し、手順3から読み進めます。手元で実行する場合は、[配布版](./getting-started-download.md)または[ビルドした実行ファイル](./getting-started-installation.md)を用意します。
 
 ## 1. ソースファイルを作る
 
@@ -32,7 +32,7 @@ Hello, Mana!
 
 表示できれば成功です。うまくいかない場合は、`hello.mn.txt` になっていないか、ファイルを保存したか、ターミナルの作業場所が Mana フォルダーかを確認します。
 
-入力例と比較したいときは、[同梱の完成コード](../../../../examples/tutorial/01-hello.mn)も使えます。
+リポジトリを取得した場合は、[完成コード](../../../../examples/tutorial/01-hello.mn)も使えます。
 
 ```text
 mana examples/tutorial/01-hello.mn

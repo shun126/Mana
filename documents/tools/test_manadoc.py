@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import contextlib
+import re
 import io
 import sys
 import tempfile
@@ -590,6 +591,51 @@ class SiteRootTest(unittest.TestCase):
         self.assertIn('<a href="../ja/" hreflang="ja" lang="ja" data-language="ja">日本語</a>', switch)
         self.assertIn('<span aria-current="page" lang="en">English</span>', switch)
         self.assertEqual(self.builder.language_links("ja", ["ja"]), "")
+
+
+class ReaderJourneyTest(unittest.TestCase):
+    """Check the published links between the site, exercises and manual."""
+
+    def test_lesson_round_trips(self):
+        pages = _load_script("build-pages.py")
+        config = manadoc.load_wiki_config()
+        with tempfile.TemporaryDirectory() as temp:
+            pages.copy_playground(Path(temp), None)
+            playground = Path(temp) / "playground"
+            markup = (playground / "index.html").read_text(encoding="utf-8")
+            lessons = re.findall(r'<option value="([^"]+)" data-chapter="([^"]+)"', markup)
+            options = re.findall(r'<option value="([^"]+)"', markup)
+            self.assertCountEqual(options, [p.stem for p in (playground / "examples").glob("*.mn")])
+            self.assertTrue(lessons)
+            for code in ("ja", "en"):
+                wiki = manadoc.WikiGenerator(config, config.language(code)).build_all()
+                for name, chapter in lessons:
+                    with self.subTest(code=code, name=name):
+                        page = "Getting-Started" if chapter.startswith("getting-started") else "Tutorial"
+                        manual = wiki[config.page_name_for(page, code)]
+                        self.assertIn(f'<a id="{chapter}"></a>', manual)
+                        lesson = manual.split(f'<a id="{chapter}"></a>')[1].split('<a id="')[0]
+                        self.assertIn(f"/playground/?lang={code}#{name}", lesson)
+                        source = (playground / "examples" / f"{name}.mn").read_text(encoding="utf-8")
+                        self.assertIn(source.strip(), lesson)
+
+    def test_site_links_reach_published_sections(self):
+        pages = _load_script("build-pages.py")
+        config = manadoc.load_wiki_config()
+        site = manadoc.load_yaml(manadoc.PAGES_CONFIG)
+        with tempfile.TemporaryDirectory() as temp:
+            builder = pages.SiteBuilder(site, Path(temp), config.repository_ref)
+            for code in ("ja", "en"):
+                wiki = manadoc.WikiGenerator(config, config.language(code)).build_all()
+                for path in builder.build_language(code, ["ja", "en"]):
+                    markup = path.read_text(encoding="utf-8")
+                    for url in re.findall(r'href="([^"]+)"', markup):
+                        if url.startswith(builder.wiki + "/"):
+                            page, _, anchor = url[len(builder.wiki) + 1:].partition("#")
+                            self.assertIn(page, wiki)
+                            if anchor:
+                                self.assertIn(f'<a id="{anchor}"></a>', wiki[page], url)
+            self.assertEqual(builder.problems, [])
 
 
 class AnalyticsTest(unittest.TestCase):
