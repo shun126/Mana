@@ -1,22 +1,17 @@
-# Mana Concepts
+# How to divide a scene into actors
 
-In the Tutorial, you learned how to use Mana by writing real code.
+In the [gate scene](../tutorial/tutorial-small-event.md), the director `Event` sets the order. `Guide` and `Gate` each carry out their own actions. Where should the next change go?
 
-This section goes one step deeper. It explains **why Mana is shaped around Actor / Action / Request**, and how several Actions cooperate while they run.
+| Change | Design choice |
+| --- | --- |
+| Prevent a gate from opening twice | Store the state [on Gate itself](./concept-actor-and-action.md). One check covers every caller. |
+| Finish the conversation before opening the gate | Send the requests in order from a [director](./concept-actor-oriented.md). If others can compete, check [request acceptance and priority](./concept-request-and-priority.md). |
+| Interrupt the conversation with an alarm | Give the alarm a higher priority on the same actor. [Try interrupting and resuming](../tutorial/tutorial-priority.md). |
+| Keep other characters moving while the gate opens | Learn [how the VM gives actors turns](./concept-execution-model.md) and how [yield](../reference/reference-execution-control.md) gives up a turn. |
 
-To look up syntax, see the Language Reference. To learn by writing code, see the Tutorial.
+## As the game grows
 
-## Reading order
-
-1. [Thinking actor-oriented](./concept-actor-oriented.md)
-2. [The roles of Actor and Action](./concept-actor-and-action.md)
-3. [Request and Priority](./concept-request-and-priority.md)
-4. [Mana's execution model](./concept-execution-model.md)
-5. [Module](./concept-module.md)
-6. [Phantom](./concept-phantom.md)
-7. [Namespace](./concept-namespace.md)
-8. [Compiler and VM](./concept-compiler-and-vm.md)
-
-Once you have read these, you will have a grasp of Mana's main execution concepts and of the whole path from source code to running on the VM.
-
-Next, the Language Reference lets you look up each construct and feature precisely.
+- Share a greeting across villagers with a [Module](./concept-module.md).
+- Create an enemy when needed using a [Phantom](./concept-phantom.md).
+- Give gates in different towns the same short name with a [Namespace](./concept-namespace.md).
+- See [Compiler and VM](./concept-compiler-and-vm.md) to compile during development and ship programs with the game.

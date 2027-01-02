@@ -4,19 +4,16 @@ You build a small event in which a guide talks and a gate opens. You finish a fi
 
 You start once you can run [your first Mana program](../getting-started/getting-started-first-program.md). No programming experience is assumed.
 
-## Reading order
+## Learning path
 
-1. [Actor and Action](./tutorial-actor-and-action.md)
-2. [Requesting an Action](./tutorial-request.md)
-3. [Talk, then open the gate](./tutorial-small-event.md)
-4. [Remembering state with variables](./tutorial-variables.md)
-5. [Changing behaviour with conditions](./tutorial-conditions.md)
-6. [Repeating work](./tutorial-loops.md)
-7. [Grouping work into functions](./tutorial-functions.md)
-8. [Interrupting and resuming with Priority](./tutorial-priority.md)
-9. [Choosing between waiting and synchronisation](./tutorial-wait-and-synchronization.md)
-10. [Splitting a program into several files](./tutorial-multiple-files.md)
-11. [Organising names with namespace](./tutorial-namespace.md)
+| Goal | Lessons | Check your understanding |
+| --- | --- | --- |
+| Sequence actions | [Define actions](./tutorial-actor-and-action.md) → [Send requests](./tutorial-request.md) → [Open the gate](./tutorial-small-event.md) | Reverse the conversation and gate opening |
+| Add conditions | [Variables](./tutorial-variables.md) → [Conditions](./tutorial-conditions.md) → [Loops](./tutorial-loops.md) → [Functions](./tutorial-functions.md) | Predict the output without a key |
+| Handle interruptions | [Priorities](./tutorial-priority.md) → [Waiting and synchronization](./tutorial-wait-and-synchronization.md) | Explain where execution resumes after a warning |
+| Organize files | [Split the script](./tutorial-multiple-files.md) → [Namespaces](./tutorial-namespace.md) | Send a request to an actor in another file |
+
+The first eight chapters link to runnable browser examples. Playground numbers follow filenames, starting with 01 for Hello in Getting Started. Switch to a [local installation](../getting-started/getting-started-download.md) for the lessons from Waiting and synchronization onwards.
 
 ## How to use these lessons
 

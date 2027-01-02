@@ -9,7 +9,31 @@
 (function () {
   "use strict";
 
-  var EXAMPLES = ["hello", "actor", "request"];
+  var picker = document.getElementById("example");
+  var EXAMPLES = Array.from(picker.options, function (option) { return option.value; });
+  var japanese = new URLSearchParams(location.search).get("lang") === "ja";
+  var hints = {
+    hello: ["Change Hello, Mana! and run it again.", "Hello, Mana! を書き換えてもう一度実行してみましょう。"],
+    actor: ["Change 50 to 25. What is the final brightness?", "50 を 25 に変えると、最後の明るさはいくつになりますか？"],
+    request: ["Run once, then change kAlarm from 100 to 10. Does the bell still ring?",
+              "一度実行してから kAlarm を 100 から 10 に変えてみましょう。鐘はまだ鳴りますか？"],
+  };
+  if (japanese) {
+    document.documentElement.lang = "ja";
+    document.getElementById("instructions").textContent =
+      "Run で実行、Stop で停止、Reset で元のコードに戻ります。処理はブラウザ内で完結します。";
+    document.getElementById("output-title").textContent = "出力";
+    picker.querySelectorAll("optgroup").forEach(function (group) { group.label = group.dataset.jaLabel; });
+    document.querySelectorAll('a[href*="/wiki/"]').forEach(function (link) {
+      link.href += "-ja";
+    });
+    document.querySelector('a[href$="/wiki"]').href += "/Home-ja";
+    document.querySelectorAll("[data-ja]").forEach(function (element) {
+      element.textContent = element.dataset.ja;
+    });
+    document.getElementById("source").setAttribute("aria-label", "Mana ソースコード");
+    document.getElementById("diagnostics").setAttribute("aria-label", "コンパイルエラー");
+  }
   var DEFAULT_EXAMPLE = "hello";
   var ENTRY = "main.mn";
   // Longer than any example needs, short enough that a runaway loop ends soon.
@@ -24,9 +48,13 @@
     status: document.getElementById("status"),
     diagnostics: document.getElementById("diagnostics"),
     output: document.getElementById("output"),
-    examples: Array.prototype.slice.call(document.querySelectorAll("[data-example]")),
   };
 
+  var scene = new GateScene(document.getElementById("gate-scene"), japanese, function () {
+    updateButtons();
+    if (scene.playing) setStatus(japanese ? "場面を再生中…" : "Playing scene…");
+    else setStatus(japanese ? "再生終了" : "Playback ended");
+  });
   var worker = null;
   var workerReady = false;
   var version = "";
@@ -35,6 +63,9 @@
   var timeLimit = null;
   var currentExample = DEFAULT_EXAMPLE;
   var exampleCache = {};
+  var edits = {};
+  var loading = false;
+  var selectionId = 0;
 
   // -- status and output --------------------------------------------------
 
@@ -45,11 +76,12 @@
   }
 
   function updateButtons() {
-    elements.run.disabled = !workerReady || running;
-    elements.stop.disabled = !running;
+    elements.run.disabled = !workerReady || loading || running;
+    elements.stop.disabled = !running && !scene.playing;
   }
 
   function clearOutput() {
+    scene.reset();
     elements.output.textContent = "";
     elements.diagnostics.textContent = "";
     elements.diagnostics.hidden = true;
@@ -130,7 +162,7 @@
       case "ready":
         workerReady = true;
         version = message.version;
-        if (!running) setStatus("Ready · Mana " + version);
+        if (!running && !loading) setStatus("Ready · Mana " + version);
         updateButtons();
         break;
 
@@ -156,6 +188,7 @@
         finishRun();
         if (message.status === "finished") {
           setStatus("Finished in " + Math.max(1, Math.round(message.milliseconds)) + " ms");
+          if (currentExample === "request") scene.play(elements.output);
         } else if (message.status === "compile-error") {
           setStatus("Compile failed", "error");
         } else {
@@ -173,7 +206,7 @@
   }
 
   function run() {
-    if (!workerReady || running) return;
+    if (elements.run.disabled) return;
     clearOutput();
     running = true;
     runId += 1;
@@ -189,6 +222,7 @@
 
   // Terminates the worker, whatever it is doing, and starts a new one.
   function stop(reason) {
+    scene.stop();
     if (!running) return;
     finishRun();
     runId += 1;
@@ -262,37 +296,65 @@
 
   // -- examples -------------------------------------------------------------
 
-  function markExample(name) {
-    elements.examples.forEach(function (button) {
-      button.setAttribute("aria-pressed", String(button.getAttribute("data-example") === name));
-    });
-  }
-
-  function loadExample(name) {
-    currentExample = name;
-    markExample(name);
-    if (exampleCache[name] !== undefined) {
-      setSource(exampleCache[name]);
-      return Promise.resolve();
+  function loadExample(name, reset) {
+    var selection = ++selectionId;
+    if (!loading && exampleCache[currentExample] !== undefined) {
+      edits[currentExample] = elements.source.value;
     }
-    return fetch("examples/" + name + ".mn")
+    if (reset) delete edits[name];
+    stop();
+    scene.select(name === "request");
+    clearOutput();
+    currentExample = name;
+    picker.value = name;
+    var chapter = picker.selectedOptions[0].dataset.chapter;
+    var guide = document.getElementById("guide");
+    var page = chapter && chapter.startsWith("getting-started") ? "Getting-Started" : "Tutorial";
+    guide.href = "https://github.com/shun126/Mana/wiki/" + page + (japanese ? "-ja" : "") +
+      (chapter ? "#" + chapter : "");
+    guide.textContent = chapter
+      ? (japanese ? "この例の解説と練習問題 →" : "Read the lesson and try the exercise →")
+      : (japanese ? "チュートリアルを読む →" : "Continue in the tutorial →");
+    document.getElementById("exercise").textContent = hints[name] ? hints[name][japanese ? 1 : 0] : "";
+
+    function showSource() {
+      if (selection !== selectionId) return;
+      setSource(edits[name] === undefined ? exampleCache[name] : edits[name]);
+      loading = false;
+      if (workerReady) setStatus("Ready · Mana " + version);
+      elements.source.readOnly = false;
+      updateButtons();
+    }
+
+    if (exampleCache[name] !== undefined) {
+      showSource();
+      return;
+    }
+    loading = true;
+    if (workerReady) setStatus(japanese ? "例を読み込み中…" : "Loading example…");
+    elements.source.readOnly = true;
+    updateButtons();
+    setSource("");
+    fetch("examples/" + name + ".mn", { cache: "no-cache" })
       .then(function (response) {
         if (!response.ok) throw new Error(response.status + " " + response.statusText);
         return response.text();
       })
       .then(function (text) {
         exampleCache[name] = text;
-        if (currentExample === name) setSource(text);
+        showSource();
       })
       .catch(function (error) {
-        setStatus("Could not load the " + name + " example: " + error.message, "error");
+        if (selection !== selectionId) return;
+        var retry = japanese ? "例を取得できません。Reset で再試行してください。" :
+          "Could not load " + name + ". Press Reset to retry. ";
+        setStatus(retry + error.message, "error");
       });
   }
 
-  elements.examples.forEach(function (button) {
-    button.addEventListener("click", function () {
-      loadExample(button.getAttribute("data-example"));
-    });
+  picker.addEventListener("change", function () {
+    history.replaceState(null, "", "#" + picker.value);
+    loadExample(picker.value);
   });
 
   // -- buttons --------------------------------------------------------------
@@ -302,12 +364,13 @@
     stop();
   });
   elements.reset.addEventListener("click", function () {
-    stop();
-    clearOutput();
-    loadExample(currentExample);
-    if (workerReady) setStatus("Ready · Mana " + version);
+    loadExample(currentExample, true);
   });
 
+  window.addEventListener("hashchange", function () {
+    var name = location.hash.slice(1);
+    if (EXAMPLES.indexOf(name) >= 0 && name !== currentExample) loadExample(name);
+  });
   var requested = (location.hash || "").replace(/^#/, "");
   loadExample(EXAMPLES.indexOf(requested) >= 0 ? requested : DEFAULT_EXAMPLE);
   startWorker();

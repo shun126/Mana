@@ -284,7 +284,8 @@ class SiteBuilder:
                 return up + manadoc.ASSETS_OUTPUT_NAME + "/" + asset + fragment
             playground = self.playground_relative(resolved)
             if playground is not None:
-                return up + playground + fragment
+                language = "?lang=" + code if playground == PLAYGROUND_OUTPUT_NAME + "/" else ""
+                return up + playground + language + fragment
             return "%s/blob/%s/%s%s" % (self.repository, self.ref, resolved, fragment)
 
         return resolve
@@ -350,6 +351,17 @@ class SiteBuilder:
 
         return re.sub(r"\{\{\s*(wiki:[\w#-]*|\w+)\s*\}\}", substitute, self.layout)
 
+    def share_metadata(self, title, description):
+        image = self.site.get("share_image")
+        if not image:
+            return ""
+        return "\n".join([
+            '<meta property="og:title" content="%s">' % html.escape(title),
+            '<meta property="og:description" content="%s">' % html.escape(description),
+            '<meta property="og:image" content="%s">' % html.escape(image),
+            '<meta name="twitter:card" content="summary_large_image">',
+        ])
+
     def build_language(self, code: str, languages):
         directory = manadoc.PAGES_DIR / code
         settings = self.site["languages"][code]
@@ -363,9 +375,18 @@ class SiteBuilder:
             site_title = self.site.get("title", "Mana")
             page_title = title if relative.name == "index.md" else f"{title} — {site_title}"
             values = {
+                **{key: html.escape(front.get(key, "")) for key in (
+                    "headline", "accent", "manual", "download", "scene",
+                    "steps", "talk", "alarm", "gate", "hint",
+                )},
+                "alternates": "\n".join(
+                    '<link rel="alternate" hreflang="%s" href="../%s/">' % (lang, lang)
+                    for lang in languages
+                ),
                 "html_lang": settings.get("html_lang", code),
                 "site_title": html.escape(site_title),
                 "page_title": html.escape(page_title),
+                "share_metadata": self.share_metadata(page_title, front.get("description", "")),
                 "title": html.escape(title),
                 "tagline": html.escape(front.get("tagline", self.site.get("tagline", ""))),
                 "lead": render_inline(front.get("lead", "").strip(), resolve),
@@ -376,7 +397,7 @@ class SiteBuilder:
                 "remember_language": REMEMBER_LANGUAGE_SCRIPT if len(languages) > 1 else "",
                 "assets": "../" * depth + manadoc.ASSETS_OUTPUT_NAME,
                 "stylesheet": "../" * depth + "theme/site.css",
-                "playground": "../" * depth + PLAYGROUND_OUTPUT_NAME + "/",
+                "playground": "../" * depth + PLAYGROUND_OUTPUT_NAME + "/?lang=" + code,
                 "wiki": self.wiki,
                 "repository": self.repository,
                 "ref": self.ref,
@@ -416,6 +437,7 @@ class SiteBuilder:
             return
 
         fallback = self.fallback_language(languages)
+        tagline = self.site.get("tagline", "")
         choose = (
             "(function () {\n"
             "  var available = %s, fallback = %s, choice = null;\n"
@@ -443,7 +465,7 @@ class SiteBuilder:
             self.output / "index.html",
             '<!DOCTYPE html>\n<html lang="%s">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-            "<title>%s</title>\n%s"
+            '<title>%s</title>\n<meta name="description" content="%s">\n%s\n%s'
             '<link rel="stylesheet" href="theme/site.css">\n'
             "<script>\n%s\n</script>\n</head>\n<body>\n"
             '<div class="chooser">\n  <img src="%s/common/logo_midium.png" alt="%s" width="160" height="160">\n'
@@ -453,6 +475,8 @@ class SiteBuilder:
             % (
                 self.site["languages"][fallback].get("html_lang", fallback),
                 title,
+                html.escape(tagline),
+                self.share_metadata(self.site.get("title", "Mana"), tagline),
                 alternates,
                 choose,
                 manadoc.ASSETS_OUTPUT_NAME,
@@ -544,6 +568,9 @@ def copy_playground(output: Path, module_directory):
     """Copy the Playground, and its WebAssembly module when one is given."""
     destination = output / PLAYGROUND_OUTPUT_NAME
     shutil.copytree(PLAYGROUND_DIR, destination)
+    # Exercises 01–09 are self-contained. Later lessons use native calls or multiple files.
+    for lesson in (manadoc.REPOSITORY_DIR / "examples/tutorial").glob("0[1-9]-*.mn"):
+        shutil.copy2(lesson, destination / "examples" / lesson.name)
     if module_directory is None:
         return False
     for name in PLAYGROUND_MODULE_FILES:
@@ -559,7 +586,7 @@ def main(argv=None) -> int:
     parser.add_argument("--language", default="all", help="language code, 'default', or 'all'")
     parser.add_argument("--output", default="build/pages", type=Path)
     parser.add_argument("--config", default=manadoc.PAGES_CONFIG, type=Path)
-    parser.add_argument("--ref", default="master", help="repository ref used for source links")
+    parser.add_argument("--ref", default="main", help="repository ref used for source links")
     parser.add_argument(
         "--playground-wasm", type=Path,
         help="directory holding mana.js and mana.wasm for the Playground",

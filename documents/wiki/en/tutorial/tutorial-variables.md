@@ -4,7 +4,7 @@ You talk to the guide twice and print how many times you have talked. A **variab
 
 ## Run it and see
 
-This is the **whole file**. Replace `lesson.mn` in the Mana folder with it, save, and run it with `mana lesson.mn`.
+[Open this example in the browser](https://shun126.github.io/Mana/playground/?lang=en#05-variables) and press **Run**. To run it locally, save the **whole file** below as `lesson.mn` and run `mana lesson.mn`.
 
 ```mana
 actor Event
@@ -40,7 +40,7 @@ Talk count: 1
 Talk count: 2
 ```
 
-You can also run the [finished code that comes with Mana](../../../../examples/tutorial/05-variables.mn) with `mana examples/tutorial/05-variables.mn`.
+You can also run the [finished code in the repository](../../../../examples/tutorial/05-variables.mn) with `mana examples/tutorial/05-variables.mn`.
 
 ## Type, name and value
 

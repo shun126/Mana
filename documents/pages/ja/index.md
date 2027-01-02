@@ -1,148 +1,49 @@
 ---
-title: Mana
-tagline: Actor-oriented scripting language for game events
-description: Mana は、ゲーム内のキャラクターやイベントの進行を記述する Actor 指向のスクリプト言語です。
-lead: |
-  ゲームのキャラクター、扉、イベント進行を Actor に分け、Request で連携させます。
-  C++ のゲーム本体へ組み込んで動かすことを前提に設計されています。
+title: Mana — ゲームイベントのためのスクリプト言語
+tagline: ゲームイベントのためのスクリプト言語
+headline: 会話も、割り込みも。
+accent: 台本のように書く。
+description: Mana は C++ に組み込めるゲーム用スクリプト言語です。門番の会話に警鐘が割り込むサンプルを、ブラウザで実行してみましょう。
+lead: 門番が旅人を呼び止める。警鐘が鳴る。静けさが戻ると、門番は話を続ける。Mana なら、登場人物ごとに行動を書き、優先度で割り込みと復帰を表現できます。
+manual: マニュアル
+download: ダウンロード
+scene: 城門の前で旅人と門番が向き合い、頭上に鐘が下がっている
+steps: 場面を選んで、コードと出力の抜粋を見る
+talk: 会話
+alarm: 警鐘
+gate: 開門
+hint: インストール不要。Run を押すと、旅人が門へ歩き始めます。
 actions:
-  - label: Get Started
-    href: wiki:Getting-Started
+  - label: ブラウザで動かす
+    href: ../playground/#request
     style: primary
-  - label: ブラウザで試す
-    href: ../playground/
-    style: secondary
-  - label: Documentation
-    href: wiki:Home
-    style: secondary
-  - label: GitHub
-    href: https://github.com/shun126/Mana
+  - label: 入門ガイド
+    href: wiki:Getting-Started
     style: secondary
 ---
 
-## Mana とは
+## 鐘を鳴らすかどうか、数字ひとつで変えてみる
 
-Mana は、ゲーム内のキャラクターやイベントの進行を、テキストで記述するプログラミング言語です。
+[門番のサンプル](../playground/#request)で **Run** を押すと、門番が旅人を呼び止め、頭上の釣鐘が揺れます。次に `kAlarm = 100` を `kAlarm = 10` に変えて、もう一度実行してみてください。
 
-「案内役が話す → 門が開く → 次の案内をする」のように、複数の役割が関わる処理を、役割ごとに分けて書けます。処理のまとまりを **Actor**、その行動を **Action**、他の Actor への依頼を **Request** と呼びます。
+1. **会話を待つ** 進行役の `Event` は `await` で門番に会話を頼みます。門番が話している間、進行役は門を開けずに待ちます。
+2. **警鐘が割り込む** 警鐘の優先度が 100 なら、優先度 10 の会話を中断し、鐘を鳴らして会話に戻ります。
+3. **同じ優先度なら** 会話が優先度 10 を使っています。門番は警鐘の依頼を受け付けず、鐘を鳴らさずに話を続けます。
 
-![Mana の全体像](../../assets/ja/diagrams/mana-overview.svg)
+[自分で会話と開門を書いてみる →](wiki:Tutorial#tutorial-small-event)
 
-Mana のソースコードは Compiler が Program Image へ変換し、VM が実行します。描画・音声・入力といった機能はゲーム本体が持ち、Mana はそれらを動かす順番と条件を記述します。
+## ゲーム本体は C++ で。演出の順番は Mana で。
 
-## なぜ Mana を作ったのか
+登場人物や扉をそれぞれ独立した **Actor** として書けます。例えば、扉が開いているかは扉自身が覚え、進行役は開けるタイミングを決めます。
 
-ゲームでは、会話、扉の開閉、敵の行動、演出が同時進行しているように見えます。これらを一つの長い処理へ集めると、ある処理の都合が別の処理へ影響しやすくなり、状態管理も複雑になります。
+会話の再生や扉のアニメーションは C++ の関数に任せ、呼び出す順番を Mana で調整します。開発中はエディタでコンパイルし、製品にはコンパイル済みのデータと実行用 VM だけを組み込む構成も選べます。
 
-Mana は、この問題を言語の側から整理します。
+[組み込みの最小構成](wiki:Integration#integration-overview) · [C++ の関数を呼ぶ](wiki:Integration#integration-native-functions) · [MIT ライセンス](../../../LICENSE.md)
 
-- 役割ごとに Actor を分け、それぞれが自分の状態と Action を持つ
-- Actor 同士は Request で依頼し合い、直接相手の内部を触らない
-- 「今どの行動を優先するか」を Priority で表す
-- 待ち合わせを `awaitStart` と `await` で明示する
+## 次は何を作りますか？
 
-イベントの進行そのものを言語の語彙で書けるため、ゲーム本体の C++ コードに進行管理を持ち込まずに済みます。
+- [最初の一行を表示する](wiki:Getting-Started) ブラウザでセリフを編集して、実行結果を確認します。
+- [鍵で開く門を作る](wiki:Tutorial#tutorial-conditions) 鍵を持っているときだけ、門を開けてみましょう。
+- [手元で動かす](https://github.com/shun126/Mana/releases/latest) Windows、Ubuntu、macOS 向けの実行ファイルを入手できます。
 
-## Actor / Action / Request
-
-**Actor** は、自分の状態と処理を持つ実行単位です。キャラクターに限らず、扉やイベント進行役にも使います。
-
-**Action** は、Actor の行動です。`main` と `init` は特別な Action で、Actor の開始時に実行されます。
-
-**Request** は、他の Actor へ Action の実行を依頼する命令です。依頼した側はすぐ次へ進みます。
-
-![Request の流れ](../../assets/ja/diagrams/request-flow.svg)
-
-依頼するだけでなく、相手が始めるまで待つ `awaitStart`、相手が終えるまで待つ `await` も使えます。
-
-## Priority
-
-Request には Priority（優先度）を指定します。数が大きいほど優先されます。
-
-Priority は、**同じ Actor の中でどの Action を優先するか**を表します。高い Priority の Action は実行中の Action へ割り込み、終わると元の Action へ戻ります。
-
-![Priority による割り込みと復帰](../../assets/ja/diagrams/priority.svg)
-
-会話の途中で警告を割り込ませ、その後で会話へ戻る、といった進行をそのまま書けます。
-
-## 小さな Mana コード
-
-進行役が案内役の会話を待ち、門を開けるイベントです。
-
-```mana
-actor Event
-{
-    action main()
-    {
-        await(10, Guide->talk());
-        await(10, Gate->open());
-        print("Event: Finished.\n");
-    }
-}
-
-actor Guide
-{
-    action talk()
-    {
-        print("Guide: Welcome!\n");
-    }
-}
-
-actor Gate
-{
-    action open()
-    {
-        print("Gate: Open.\n");
-    }
-}
-```
-
-実行すると、会話、門、完了の順に出力されます。
-
-```text
-Guide: Welcome!
-Gate: Open.
-Event: Finished.
-```
-
-変数、条件分岐、繰り返し、関数、namespace も使えます。書き方は [Tutorial](wiki:Tutorial) で順番に学べます。
-
-## Compiler と VM
-
-Mana は Compiler と VM に分かれています。
-
-- **Compiler** が `.mn` のソースコードを読み、文法と意味を確認して **Program Image** を出力します。
-- **VM** が Program Image を読み込み、Actor と Action を実行します。
-
-Compiler は C++ のライブラリとして組み込めるため、開発中はゲーム内でスクリプトをコンパイルし、製品では事前に用意した Program Image だけを読み込む、といった使い分けができます。ゲーム側の関数は Native Function として Mana から呼び出します。
-
-組み込み方法は [C++ Integration](wiki:Integration) にまとめてあります。
-
-## 向いている用途
-
-- NPC の会話や、条件によって変わるイベント進行
-- 扉、仕掛け、スイッチなど、状態を持つオブジェクトの制御
-- カットシーンや演出の順序制御
-- 敵 AI の行動選択と、割り込みからの復帰
-- ゲーム本体を再ビルドせずに調整したい進行まわりの処理
-
-描画、物理、サウンドなどの重い処理はゲーム本体が担当し、Mana はそれらを呼び出す順番と条件を受け持ちます。
-
-## Documentation
-
-学習と参照はすべて Wiki にあります。
-
-- [Getting Started](wiki:Getting-Started) — Mana を用意し、初めて動かす
-- [Tutorial](wiki:Tutorial) — Actor と Action を使ってイベントを作る
-- [Concepts](wiki:Concepts) — 実行モデルと設計の考え方
-- [Language Reference](wiki:Language-Reference) — 構文と言語機能を正確に調べる
-- [C++ Integration](wiki:Integration) — Compiler と VM をアプリケーションへ組み込む
-
-## GitHub
-
-ソースコード、リリース、課題の報告は GitHub にあります。
-
-- [リポジトリ](https://github.com/shun126/Mana)
-- [リリース](https://github.com/shun126/Mana/releases)
-- [Issues](https://github.com/shun126/Mana/issues)
-- [ライセンス](https://github.com/shun126/Mana/blob/master/LICENSE.md)
+[言語リファレンス](wiki:Language-Reference) · [実行の仕組み](wiki:Concepts) · [サンプル集](../../../examples/README.md)

@@ -5,39 +5,57 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ page_title }}</title>
 <meta name="description" content="{{ description }}">
+{{ share_metadata }}
+{{ alternates }}
 <link rel="icon" href="{{ assets }}/common/logo_small.png" type="image/png">
 <link rel="stylesheet" href="{{ stylesheet }}">
 </head>
-<body>
+<body class="landing">
 <header class="masthead">
   <a class="brand" href="./">
     <img src="{{ assets }}/common/logo_small.png" alt="" width="40" height="40">
     <span class="brand-name">{{ site_title }}</span>
   </a>
   <nav class="masthead-nav">
-    <a href="{{ wiki:Getting-Started }}">Getting Started</a>
-    <a href="{{ wiki:Tutorial }}">Tutorial</a>
-    <a href="{{ wiki:Language-Reference }}">Language Reference</a>
-    <a href="{{ wiki:Integration }}">C++ Integration</a>
-    <a href="{{ playground }}">Playground</a>
+    <a href="{{ wiki:Home }}">{{ manual }}</a>
+    <a href="{{ repository }}/releases/latest">{{ download }}</a>
     <a href="{{ repository }}">GitHub</a>
     {{ language_links }}
   </nav>
 </header>
-
-<section class="hero">
-  <h1>{{ title }}</h1>
-  <p class="tagline">{{ tagline }}</p>
-  <p class="lead">{{ lead }}</p>
-  <p class="actions">{{ actions }}</p>
-</section>
-
-<main class="content">
+<main>
+  <section class="hero">
+    <div>
+      <p class="tagline">{{ tagline }}</p>
+      <h1>{{ headline }}<br><span>{{ accent }}</span></h1>
+      <p class="lead">{{ lead }}</p>
+      <p class="actions">{{ actions }}</p>
+      <p class="hint">{{ hint }}</p>
+    </div>
+    <figure class="scene">
+      <img src="{{ assets }}/common/gate.webp" width="1536" height="1024" fetchpriority="high" alt="{{ scene }}">
+      <figcaption>
+        <fieldset>
+          <legend>{{ steps }}</legend>
+          <input type="radio" name="scene" id="talk" aria-describedby="line-talk" checked>
+          <label for="talk">{{ talk }}</label>
+          <samp id="line-talk"><code><b>await</b>(kTalk, Guard-&gt;talk());</code>Guard: Halt! Who goes there?</samp>
+          <input type="radio" name="scene" id="alarm" aria-describedby="line-alarm">
+          <label for="alarm">{{ alarm }}</label>
+          <samp id="line-alarm"><code><b>request</b>(kAlarm, self-&gt;alarm());</code>Bell: (The bell rings!)</samp>
+          <input type="radio" name="scene" id="gate" aria-describedby="line-gate">
+          <label for="gate">{{ gate }}</label>
+          <samp id="line-gate"><code><b>await</b>(kTalk, Gate-&gt;open());</code>Gate: *creak* The gate opens.</samp>
+        </fieldset>
+      </figcaption>
+    </figure>
+  </section>
+  <div class="content">
 {{ content }}
+  </div>
 </main>
-
 <footer class="colophon">
-  <p><a href="{{ wiki:Home }}">Documentation</a> · <a href="{{ repository }}">GitHub</a> · <a href="{{ repository }}/blob/{{ ref }}/LICENSE.md">License</a></p>
+  <p><a href="{{ playground }}">Playground</a> · <a href="{{ wiki:Home }}">{{ manual }}</a> · <a href="{{ repository }}">GitHub</a> · <a href="{{ repository }}/issues">Issues</a> · <a href="{{ repository }}/blob/{{ ref }}/LICENSE.md">MIT License</a></p>
 </footer>
 <script>
 {{ remember_language }}

@@ -4,7 +4,7 @@
 
 ## 動かして確かめる
 
-次は**ファイル全体**です。Mana フォルダーの `lesson.mn` を置き換えて保存し、`mana lesson.mn` で実行してください。
+[ブラウザでこの例を開く](https://shun126.github.io/Mana/playground/?lang=ja#05-variables) → **Run**。手元で試す場合は、次の**ファイル全体**を `lesson.mn` として保存し、`mana lesson.mn` を実行します。
 
 ```mana
 actor Event
@@ -40,7 +40,7 @@ Talk count: 1
 Talk count: 2
 ```
 
-[同梱の完成コード](../../../../examples/tutorial/05-variables.mn)は、`mana examples/tutorial/05-variables.mn` でも実行できます。
+[リポジトリの完成コード](../../../../examples/tutorial/05-variables.mn)は、`mana examples/tutorial/05-variables.mn` でも実行できます。
 
 ## 型、名前、値
 

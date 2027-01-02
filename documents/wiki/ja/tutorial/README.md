@@ -4,19 +4,16 @@
 
 [はじめての Mana プログラム](../getting-started/getting-started-first-program.md)を実行できたところから始めます。プログラミング経験は前提にしません。
 
-## 読む順番
+## 学習の目安
 
-1. [Actor と Action](./tutorial-actor-and-action.md)
-2. [Action を Request する](./tutorial-request.md)
-3. [会話して門を開ける](./tutorial-small-event.md)
-4. [変数で状態を覚える](./tutorial-variables.md)
-5. [条件によって処理を変える](./tutorial-conditions.md)
-6. [処理を繰り返す](./tutorial-loops.md)
-7. [関数で処理をまとめる](./tutorial-functions.md)
-8. [Priority で割り込みと復帰を扱う](./tutorial-priority.md)
-9. [待機と同期を使い分ける](./tutorial-wait-and-synchronization.md)
-10. [複数のファイルに分ける](./tutorial-multiple-files.md)
-11. [namespace で名前を整理する](./tutorial-namespace.md)
+| 目標 | 進め方 | できたか確かめる |
+| --- | --- | --- |
+| 順序を作る | [行動を定義](./tutorial-actor-and-action.md) → [依頼](./tutorial-request.md) → [開門](./tutorial-small-event.md) | 会話と開門を逆順にできる |
+| 条件で変える | [変数](./tutorial-variables.md) → [条件](./tutorial-conditions.md) → [繰り返し](./tutorial-loops.md) → [関数](./tutorial-functions.md) | 鍵がない場合の出力を予測できる |
+| 割り込みを扱う | [優先度](./tutorial-priority.md) → [待機と同期](./tutorial-wait-and-synchronization.md) | 警告の後に戻る位置を説明できる |
+| ファイルを整理する | [分割](./tutorial-multiple-files.md) → [名前空間](./tutorial-namespace.md) | 別ファイルの Actor に依頼できる |
+
+最初の8章は各章のリンクからブラウザで実行できます。Playground の番号はサンプルのファイル名に対応し、01 は入門の Hello です。待機と同期以降は [手元の実行環境](../getting-started/getting-started-download.md)に切り替えます。
 
 ## この教材の使い方
 

@@ -41,6 +41,8 @@ driver/mana
 
 # Mana
 *.mx
+# Artwork used by the published website and Playground is source material.
+!documents/assets/**/*.webp
 /examples/**/*.h
 /examples/**/*.md
 !/examples/**/README.md

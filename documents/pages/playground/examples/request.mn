@@ -1,22 +1,36 @@
-// request(priority, Actor->action()) asks an actor to run one of its actions.
-//
-// - await() sends the request and waits until the action ends.
-// - request() only sends it; the sender goes on without waiting.
-// - A request with a higher priority interrupts the action that is
-//   running. The interrupted action resumes once it is done.
-
+// Try setting kAlarm to 10, the same as kTalk.
+// The guard will refuse the alarm while talking.
 const int kTalk = 10;
 const int kAlarm = 100;
+
+// One cue per line. Try changing just the caption.
+void scene(string cue, string caption)
+{
+    print("@scene %s %s\n", cue, caption);
+}
 
 actor Event
 {
     action main()
     {
-        print("Event: A traveler reaches the gate.\n");
+        await(kTalk, Traveler->arrive());
         await(kTalk, Guard->talk());
         await(kTalk, Gate->open());
-        request(kTalk, Traveler->enter());
+        await(kTalk, Traveler->enter());
         print("Event: Finished.\n");
+    }
+}
+
+actor Traveler
+{
+    action arrive()
+    {
+        scene("arrive", "Traveler: Good evening!");
+    }
+
+    action enter()
+    {
+        scene("enter", "Traveler: Thank you!");
     }
 }
 
@@ -24,14 +38,22 @@ actor Guard
 {
     action talk()
     {
-        print("Guard: Halt! Who goes there?\n");
+        scene("halt", "Guard: Halt! Who goes there?");
         request(kAlarm, self->alarm());
-        print("Guard: False alarm. You may pass.\n");
+        scene("pass", "Guard: You may pass.");
     }
 
     action alarm()
     {
-        print("Guard: (The bell rings!)\n");
+        await(kAlarm, Bell->ring());
+    }
+}
+
+actor Bell
+{
+    action ring()
+    {
+        scene("ring", "Bell: (The bell rings!)");
     }
 }
 
@@ -39,14 +61,6 @@ actor Gate
 {
     action open()
     {
-        print("Gate: *creak* The gate opens.\n");
-    }
-}
-
-actor Traveler
-{
-    action enter()
-    {
-        print("Traveler: Thank you!\n");
+        scene("open", "Gate: *creak* The gate opens.");
     }
 }

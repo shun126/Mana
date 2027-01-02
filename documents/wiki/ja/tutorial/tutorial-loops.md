@@ -4,7 +4,7 @@
 
 ## 動かして確かめる
 
-**ファイル全体**です。Mana フォルダーへ `lesson.mn` として保存し、準備ページで設定したターミナルから `mana lesson.mn` を実行してください。前の章のコードへ追加せず、ファイル全体を置き換えます。
+[ブラウザでこの例を開く](https://shun126.github.io/Mana/playground/?lang=ja#07-loops) → **Run**。手元で試す場合は、次の**ファイル全体**を `lesson.mn` として保存し、`mana lesson.mn` を実行します。
 
 ```mana
 actor Event
@@ -39,7 +39,7 @@ Remaining: 1
 Gate: Open.
 ```
 
-[同梱の完成コード](../../../../examples/tutorial/07-loops.mn)は、Mana フォルダーから次のコマンドでも実行できます。
+[リポジトリの完成コード](../../../../examples/tutorial/07-loops.mn)は、Mana フォルダーから次のコマンドでも実行できます。
 
 ```text
 mana examples/tutorial/07-loops.mn

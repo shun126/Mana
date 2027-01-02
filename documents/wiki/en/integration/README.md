@@ -1,6 +1,13 @@
-# Mana Integration
+# Choose a C++ integration
 
-This section explains how to embed the Mana Compiler and the Mana VM in a C++ application or a game engine.
+Pick an archive from the [release assets](https://github.com/shun126/Mana/releases/latest) based on what the host needs to load.
+
+| Use case | What to get | First check |
+| --- | --- | --- |
+| Ship precompiled programs | `mana-runtime-…-source.zip` and the [CLI](../reference/reference-cli.md) | Run `mana main.mn -o game.mx` on the development machine and load the image in the game’s [VM](./integration-vm.md). |
+| Compile source inside an editor or game | `mana-compiler-…-embedding.zip` | In the [minimal setup](./integration-overview.md), check `mSucceeded` before passing the result to the VM. |
+
+Start with [Hello](../../../../examples/tutorial/01-hello.mn) to check loading and execution. Next, run the addition example in [Native functions](./integration-native-functions.md). A result of `30` confirms that Mana can call C++ and receive its return value.
 
 ## The overall picture
 
@@ -26,17 +33,6 @@ VM::Run()
 
 The way source is supplied to the Compiler can be replaced through `SourceResolver`. Compile-time problems are reported to the host through `Diagnostic`, and run-time problems through Trace / ScriptError / FatalError and so on.
 
-## Reading order
-
-1. [Integration overview](./integration-overview.md)
-2. [Compiler](./integration-compiler.md)
-3. [VM](./integration-vm.md)
-4. [Program Image](./integration-program-image.md)
-5. [Native Functions](./integration-native-functions.md)
-6. [SourceResolver](./integration-source-resolver.md)
-7. [Diagnostics](./integration-diagnostics.md)
-8. [Error Handling](./integration-error-handling.md)
-
 ## Find by purpose
 
 | What you want to do | Page |
@@ -49,9 +45,3 @@ The way source is supplied to the Compiler can be replaced through `SourceResolv
 | Supply source from an editor or assets | [SourceResolver](./integration-source-resolver.md) |
 | Show compile errors in an IDE or CI | [Diagnostics](./integration-diagnostics.md) |
 | Handle runtime errors and internal Faults | [Error Handling](./integration-error-handling.md) |
-
-## Who this is for
-
-Whereas the Language Reference is for people writing Mana scripts, Integration is for C++ developers embedding Mana in games and tools.
-
-To look up the Mana language itself, see the [Language Reference](../reference/README.md).

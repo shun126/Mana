@@ -1,6 +1,6 @@
 # Your first Mana program
 
-You print some text, then change that text yourself. Use the terminal you set up on the [setup page](./getting-started-installation.md).
+[Open this example in the browser](https://shun126.github.io/Mana/playground/?lang=en#01-hello), press **Run** in place of the save and terminal steps, and continue at step 3. For local use, [download Mana](./getting-started-download.md) or [build it](./getting-started-installation.md).
 
 ## 1. Create a source file
 
@@ -32,7 +32,7 @@ Hello, Mana!
 
 If you see it, it worked. If not, check that the file has not become `hello.mn.txt`, that you saved it, and that the terminal's working folder is the Mana folder.
 
-To compare with the example, you can also use the [finished code that comes with Mana](../../../../examples/tutorial/01-hello.mn).
+In a repository checkout, you can also run the [finished code](../../../../examples/tutorial/01-hello.mn).
 
 ```text
 mana examples/tutorial/01-hello.mn

@@ -6,7 +6,7 @@ A Priority says **which Action comes first within the same Actor**. The larger t
 
 ## Run it and see
 
-This is the **whole file**. Replace `lesson.mn` in the Mana folder with it, save, and run it with `mana lesson.mn`.
+[Open this example in the browser](https://shun126.github.io/Mana/playground/?lang=en#09-priority) and press **Run**. To run it locally, save the **whole file** below as `lesson.mn` and run `mana lesson.mn`.
 
 ```mana
 const int kNormalPriority = 10;
@@ -46,7 +46,7 @@ Guide: Talk resumes.
 Event: Finished.
 ```
 
-You can also run the [finished code that comes with Mana](../../../../examples/tutorial/09-priority.mn) with `mana examples/tutorial/09-priority.mn`.
+You can also run the [finished code in the repository](../../../../examples/tutorial/09-priority.mn) with `mana examples/tutorial/09-priority.mn`.
 
 
 ## Giving numbers a name

@@ -39,7 +39,7 @@ int c = 2 ** 3; // 8
 | Operator | Meaning |
 | --- | --- |
 | `&&` | Logical AND |
-| `||` | Logical OR |
+| `\|\|` | Logical OR |
 | `!` | Logical NOT |
 
 ```mana
@@ -53,7 +53,7 @@ if (enabled && visible)
 | Operator | Meaning |
 | --- | --- |
 | `&` | AND |
-| `|` | OR |
+| `\|` | OR |
 | `^` | XOR |
 | `~` | NOT |
 | `<<` | Left shift |
